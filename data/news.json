@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-11-29",
+      "source": "Legion of Data Nerds",
+      "site": "Legion of Data Nerds",
+      "url": "https://d65-legionofnerds.github.io/dataanalysis/check-the-numbers-first.html",
+      "title": "Check the numbers first: our requests to D65's financial reviewers before the closure vote",
+      "summary": "The Legion of Data Nerds and partner groups describe requests sent to Meristem Advisors to examine District 65’s closure-savings estimates, potential costs and financial scenarios. The page presents the groups’ analysis and links to their materials.",
+      "title_es": "Revisen primero las cifras: nuestras solicitudes a los revisores financieros del D65 antes de la votación sobre los cierres",
+      "summary_es": "Legion of Data Nerds y sus grupos colaboradores describen las solicitudes enviadas a Meristem Advisors para examinar las proyecciones de ahorro por cierres del Distrito 65, los posibles costos y los escenarios financieros. La página presenta el análisis de los grupos y enlaces a sus materiales."
+    },
+    {
       "date": "2026-11-24",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
