@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-11-15",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/11/15/letter-closing-schools-a-mistake/",
+      "title": "Letter: Former school board president argues against school closures",
+      "summary": "Former District 65 board president Katie Bailey argues that closing more schools would harm families and neighborhoods. She urges the board to examine enrollment trends and alternatives while developing a long-term plan.",
+      "title_es": "Carta: Una expresidenta de la junta escolar se opone al cierre de escuelas",
+      "summary_es": "Katie Bailey, expresidenta de la junta del Distrito 65, sostiene que cerrar más escuelas perjudicaría a las familias y los vecindarios. Pide a la junta que examine las tendencias de matrícula y las alternativas mientras desarrolla un plan a largo plazo."
+    },
+    {
       "date": "2026-11-29",
       "source": "Legion of Data Nerds",
       "site": "Legion of Data Nerds",
