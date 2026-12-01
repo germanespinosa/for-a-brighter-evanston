@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-11-30",
+      "source": "Patch",
+      "site": "Patch",
+      "url": "https://patch.com/illinois/evanston/district-65-parents-find-more-financial-discrepancies-budget-demand-independent",
+      "title": "District 65 Parents Find More Financial Discrepancies In Budget, Demand Independent Review",
+      "summary": "Patch reports that two District 65 parents submitted a letter raising questions about budget figures, facilities spending and school closure savings. The parents asked the board to pause closure proceedings, bond issuance and nonurgent construction pending an independent review.",
+      "title_es": "Padres del Distrito 65 encuentran más discrepancias financieras en el presupuesto y exigen una revisión independiente",
+      "summary_es": "Patch informa que dos padres del Distrito 65 presentaron una carta con preguntas sobre las cifras presupuestarias, el gasto en instalaciones y los ahorros por cierres escolares. Los padres pidieron a la junta que suspenda los procesos de cierre, la emisión de bonos y la construcción no urgente mientras se realiza una revisión independiente."
+    },
+    {
       "date": "2026-11-15",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
