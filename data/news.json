@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-02",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/12/02/faces-of-a-school-closure-hearing/",
+      "title": "Save our schools",
+      "summary": "This Evanston RoundTable photo gallery features people who attended the December 1 hearings on the proposed closures of Lincolnwood and Dewey elementary schools. Photos are by Richard Cahan and Joerg Metzner.",
+      "title_es": "Salvemos nuestras escuelas",
+      "summary_es": "Esta galería de fotos del Evanston RoundTable muestra a personas que asistieron a las audiencias del 1 de diciembre sobre el cierre propuesto de las escuelas primarias Lincolnwood y Dewey. Las fotos son de Richard Cahan y Joerg Metzner."
+    },
+    {
       "date": "2026-11-30",
       "source": "Patch",
       "site": "Patch",
