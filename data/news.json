@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-04",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/12/04/more-than-80-speakers-at-second-night-of-dewey-lincolnwood-hearings/",
+      "title": "More than 80 speakers at second night of Dewey, Lincolnwood hearings",
+      "summary": "More than 80 people spoke at the second night of hearings on the proposed closures of Dewey and Lincolnwood. Speakers discussed the potential impact on Dewey’s Two-Way Immersion program and Lincolnwood’s STEP program.",
+      "title_es": "Más de 80 personas hablaron en la segunda noche de audiencias sobre Dewey y Lincolnwood",
+      "summary_es": "Más de 80 personas hablaron en la segunda noche de audiencias sobre los cierres propuestos de Dewey y Lincolnwood. Los participantes hablaron del posible impacto en el programa de inmersión bilingüe de Dewey y el programa STEP de Lincolnwood."
+    },
+    {
       "date": "2026-12-02",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
