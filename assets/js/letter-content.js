@@ -104,7 +104,7 @@ window.LETTER_CONTENT = {
         ],
         "facts": [
           "D65 proposes closing Dewey and Lincolnwood at the end of the 2026–27 school year.",
-          "Public hearings on the proposed closures will be scheduled; dates and times have not yet been announced.",
+          "Public hearings on the proposed closures are scheduled for December 1, 3, and 8; the board is expected to vote on December 14.",
           "The district proposes retaining both school sites and exploring a potential November 2028 bond referendum.",
           "The community demand letter calls for comparison of multiple sustainable options, including maintaining the current school footprint."
         ],
@@ -360,7 +360,7 @@ window.LETTER_CONTENT = {
         ],
         "facts": [
           "El D65 propone cerrar Dewey y Lincolnwood al final del año escolar 2026–27.",
-          "Se programarán audiencias públicas sobre los cierres propuestos; las fechas y horas aún no se han anunciado.",
+          "Las audiencias públicas sobre los cierres propuestos están programadas para el 1, 3 y 8 de diciembre; se espera que la junta vote el 14 de diciembre.",
           "El distrito propone conservar ambos terrenos escolares y estudiar un posible referéndum de bonos en noviembre de 2028.",
           "La carta de demandas de la comunidad pide comparar varias opciones sostenibles, incluida la de mantener todas las escuelas actuales."
         ],
