@@ -675,6 +675,89 @@ def load_nov16_maintenance_approval(filename, base, sandbox_url):
     return approved
 
 
+# This case is preview-only. An operator must independently verify the original
+# messages and review the checker and test bytes; this code cannot attest itself.
+LETTER_DATES_SOURCE_DIGEST = '024fc6969f957dccd01756d8db9e5d9f1aa84777abfafb0a88b9fcb3f27b4540'
+LETTER_DATES_BASE = '103d9c5e757feb9704744eede078255b12804858'
+LETTER_DATES_CANDIDATE = '7e3d2aec47c96959351ad837dc6ea9c232951e55'
+LETTER_DATES_HOSTED = '07a979641ddceb09031b833137870dd241754f87'
+LETTER_DATES_SCRIPT = 'assets/js/letter-content.js'
+LETTER_DATES_TEST = 'scripts/tests/test_letter_dates_preview.py'
+LETTER_DATES_CHECKER = 'scripts/sandbox_check.py'
+LETTER_DATES_REPLACEMENTS = (
+    ('Public hearings on the proposed closures will be scheduled; dates and times have not yet been announced.',
+     'Public hearings on the proposed closures are scheduled for December 1, 3, and 8; the board is expected to vote on December 14.'),
+    ('Se programarán audiencias públicas sobre los cierres propuestos; las fechas y horas aún no se han anunciado.',
+     'Las audiencias públicas sobre los cierres propuestos están programadas para el 1, 3 y 8 de diciembre; se espera que la junta vote el 14 de diciembre.'),
+)
+
+
+def load_letter_dates_preview(filename, base, sandbox_url):
+    if not filename:
+        return set()
+    path = Path(filename).absolute()
+    if any(p.is_symlink() for p in (path, *path.parents)) or path.resolve().is_relative_to(ROOT.resolve()):
+        raise ValueError('letter dates record must be private and outside the checkout without symlinks')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'r', encoding='utf-8') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+            raise ValueError('letter dates record must be owner-only mode 0600')
+        record = json.load(stream, object_pairs_hook=unique_json_fields)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit',
+            'candidate_commit', 'head_commit', 'files'}
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int
+            or record['version'] != 1 or record['purpose'] != 'letter-dates-preview'
+            or record['sandbox_id'] != 'home-hearings-resources' or not isinstance(record['source'], dict)
+            or set(record['source']) != {'actor', 'channel', 'request', 'approval', 'question'}
+            or any(not isinstance(value, str) or not value.strip() for value in record['source'].values())
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != LETTER_DATES_SOURCE_DIGEST
+            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or git('branch', '--show-current').strip() != 'sandbox/home-hearings-resources'):
+        raise ValueError('letter dates record schema, source, checkout, branch or base mismatch')
+    git('remote', 'get-url', 'origin')
+    if (record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != LETTER_DATES_CANDIDATE
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != LETTER_DATES_BASE
+            or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE
+            or git('merge-base', LETTER_DATES_CANDIDATE, 'HEAD').strip() != LETTER_DATES_CANDIDATE
+            or git('merge-base', LETTER_DATES_HOSTED, LETTER_DATES_BASE).strip() != LETTER_DATES_HOSTED):
+        raise ValueError('letter dates fixed base, candidate, hosted ancestry or HEAD mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if (url.scheme != 'https' or url.netloc != 'forabrighterevanston.org'
+                or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment):
+            raise ValueError('letter dates sandbox URL mismatch')
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not entry.startswith('H ') for entry in git('ls-files', '-v', '-z').split('\0') if entry)):
+        raise ValueError('letter dates requires a clean index and worktree with no ignored files or hidden flags')
+    diff = git('diff', '--no-renames', '--name-status', '-z', LETTER_DATES_CANDIDATE + '...HEAD').split('\0')
+    entries = list(zip(diff[0::2], diff[1::2]))
+    if set(entries) != {('M', LETTER_DATES_CHECKER), ('A', LETTER_DATES_TEST)} or len(entries) != 2:
+        raise ValueError('letter dates allows only checker and its tests after the exact candidate')
+    approved = nov16_inventory(record, {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST})
+    for name, digest in approved.items():
+        target = ROOT / name
+        if (any(p.is_symlink() for p in (target, *target.parents)) or not target.is_file()
+                or target.stat().st_mode & 0o111 or not git('ls-tree', 'HEAD', '--', name).startswith('100644 ')):
+            raise ValueError(f'{name}: expected regular non-executable file')
+        committed = subprocess.run(['git', '-C', str(ROOT), 'show', f'HEAD:{name}'], check=True, capture_output=True).stdout
+        if hashlib.sha256(committed).hexdigest() != digest or target.read_bytes() != committed:
+            raise ValueError(f'{name}: digest must match committed and working bytes')
+    baseline = subprocess.run(['git', '-C', str(ROOT), 'show', f'{LETTER_DATES_BASE}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
+    if hashlib.sha256(baseline).hexdigest() != '7f852a0fd73a8753e9c6fdedcc6a57bf104bd880787ade41ba86049d495bd140':
+        raise ValueError('letter dates baseline digest mismatch')
+    for before, after in LETTER_DATES_REPLACEMENTS:
+        before, after = before.encode(), after.encode()
+        if baseline.count(before) != 1:
+            raise ValueError('letter dates baseline substitution is not unique')
+        baseline = baseline.replace(before, after, 1)
+    if (ROOT / LETTER_DATES_SCRIPT).read_bytes() != baseline:
+        raise ValueError('letter dates script is not the exact two substitutions')
+    return set(approved)
+
+
 # Separate provenance pins: content is not permission for process maintenance.
 LETTER_VOTE_SOURCE_DIGEST = "c216bf944d4b60ba8f9c3cc12f71e619021f68cba249e547ff453e50c0d1aa30"
 LETTER_VOTE_MAINTENANCE_SOURCE_DIGEST = "26ffb965db9260b8afff15da6faf7bc1da000b4aab1de5915da82038806a88c1"
@@ -1552,6 +1635,7 @@ def main():
     ap.add_argument("--letter-vote-approval-file", help="private exact bilingual letter-copy approval with date, delegation and removal provenance")
     ap.add_argument("--letter-vote-maintenance-approval-file", help="private exact letter-vote checker-maintenance approval JSON")
     ap.add_argument("--hearing-approval-file", help="private exact closure-hearings authorization and maintenance record")
+    ap.add_argument("--letter-dates-preview-approval-file", help="private exact letter date preview record; not publication approval")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -1566,6 +1650,17 @@ def main():
     args = ap.parse_args()
 
     blocking, warnings, spanish, changes, notes = [], [], [], [], []
+    try:
+        letter_dates = load_letter_dates_preview(args.letter_dates_preview_approval_file, args.base, args.url)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError) as error:
+        letter_dates = set()
+        blocking.append(f"Invalid letter dates preview approval: {error}")
+    if letter_dates:
+        notes.append("Letter dates preview only; independent provenance and checker review, normal team review and vote, and all other holds remain. This is not publication authorization.")
+    candidate_in_head = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
+                                        LETTER_DATES_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    if candidate_in_head and not letter_dates:
+        blocking.append('The exact letter dates candidate requires its scoped preview approval and origin/main baseline.')
     mailchimp_behavior, mailchimp_maintenance = {}, {}
     for filename, purpose, digest in ((args.mailchimp_script_approval_file, "mailchimp-script-preview", args.mailchimp_script_review_sha256),
                                       (args.mailchimp_script_maintenance_approval_file, "mailchimp-script-maintenance", args.mailchimp_script_maintenance_review_sha256)):
@@ -1697,6 +1792,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if path in letter_dates:
+            changes.append(f"Scoped letter dates preview {verb}: {path}")
+            continue
         if path in mailchimp_behavior:
             changes.append(f"Reviewed Mailchimp preview {verb}: {path}")
             if path == "_includes/updates-dialog.html":
