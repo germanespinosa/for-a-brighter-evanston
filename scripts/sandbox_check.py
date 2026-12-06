@@ -692,18 +692,21 @@ LETTER_DATES_REPLACEMENTS = (
 )
 
 
-def load_letter_dates_preview(filename, base, sandbox_url):
+def load_letter_dates_preview(filename, review_digest, base, sandbox_url):
     if not filename:
         return set()
     path = Path(filename).absolute()
     if any(p.is_symlink() for p in (path, *path.parents)) or path.resolve().is_relative_to(ROOT.resolve()):
         raise ValueError('letter dates record must be private and outside the checkout without symlinks')
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, 'r', encoding='utf-8') as stream:
+    with os.fdopen(fd, 'rb') as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
             raise ValueError('letter dates record must be owner-only mode 0600')
-        record = json.load(stream, object_pairs_hook=unique_json_fields)
+        raw = stream.read()
+        if not isinstance(review_digest, str) or not re.fullmatch(r'[0-9a-f]{64}', review_digest) or hashlib.sha256(raw).hexdigest() != review_digest:
+            raise ValueError('letter dates requires the independently reviewed exact record digest')
+        record = json.loads(raw, object_pairs_hook=unique_json_fields)
     keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit',
             'candidate_commit', 'head_commit', 'files'}
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int
@@ -713,9 +716,10 @@ def load_letter_dates_preview(filename, base, sandbox_url):
             or any(not isinstance(value, str) or not value.strip() for value in record['source'].values())
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != LETTER_DATES_SOURCE_DIGEST
             or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
-            or git('branch', '--show-current').strip() != 'sandbox/home-hearings-resources'):
+            or git('branch', '--show-current').strip() not in ('', 'sandbox/home-hearings-resources')):
         raise ValueError('letter dates record schema, source, checkout, branch or base mismatch')
-    git('remote', 'get-url', 'origin')
+    if git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git':
+        raise ValueError('letter dates origin is not the expected site repository')
     if (record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != LETTER_DATES_CANDIDATE
             or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != LETTER_DATES_BASE
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
@@ -1636,6 +1640,7 @@ def main():
     ap.add_argument("--letter-vote-maintenance-approval-file", help="private exact letter-vote checker-maintenance approval JSON")
     ap.add_argument("--hearing-approval-file", help="private exact closure-hearings authorization and maintenance record")
     ap.add_argument("--letter-dates-preview-approval-file", help="private exact letter date preview record; not publication approval")
+    ap.add_argument("--letter-dates-preview-review-sha256", help="independently reviewed SHA-256 of the exact preview record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -1651,7 +1656,7 @@ def main():
 
     blocking, warnings, spanish, changes, notes = [], [], [], [], []
     try:
-        letter_dates = load_letter_dates_preview(args.letter_dates_preview_approval_file, args.base, args.url)
+        letter_dates = load_letter_dates_preview(args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
     except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError) as error:
         letter_dates = set()
         blocking.append(f"Invalid letter dates preview approval: {error}")
@@ -2185,7 +2190,7 @@ def main():
                 print(f"  - {i}")
         if blocking:
             result = "NOT READY FOR A VOTE"
-        elif (hero_assets or hero_maintenance) and not hero_publication:
+        elif letter_dates or ((hero_assets or hero_maintenance) and not hero_publication):
             result = "OK FOR PREVIEW ONLY (vote/publication held)"
         else:
             result = "OK TO VOTE (review warnings)"

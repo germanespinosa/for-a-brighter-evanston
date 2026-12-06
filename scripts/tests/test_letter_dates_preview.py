@@ -28,6 +28,7 @@ class LetterDatesPreviewTests(unittest.TestCase):
         subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', 'clone', '-q', '--no-hardlinks',
                         '--no-checkout', str(ROOT), str(self.repo)], env=ENV, check=True, capture_output=True)
         self.git('checkout', '-qB', 'sandbox/home-hearings-resources', CANDIDATE)
+        self.git('remote', 'set-url', 'origin', 'git@github.com:germanespinosa/for-a-brighter-evanston.git')
         self.git('update-ref', 'refs/remotes/origin/main', BASE)
         checker = (ROOT / CHECKER).read_text()
         source_pin = hashlib.sha256(json.dumps(SOURCE, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -53,8 +54,10 @@ class LetterDatesPreviewTests(unittest.TestCase):
     def check(self, record=None, args=()):
         self.path.write_text(json.dumps(self.record() if record is None else record))
         self.path.chmod(0o600)
+        digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
         p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json',
-                            '--letter-dates-preview-approval-file', str(self.path), *args],
+                            '--letter-dates-preview-approval-file', str(self.path),
+                            '--letter-dates-preview-review-sha256', digest, *args],
                            env=ENV, capture_output=True, text=True)
         try:
             report = json.loads(p.stdout)
@@ -90,6 +93,8 @@ class LetterDatesPreviewTests(unittest.TestCase):
         self.git('checkout', '-qb', 'sandbox/renamed')
         self.assertNotEqual(self.check()[0], 0)
         self.git('checkout', '--detach')
+        self.assertEqual(self.check()[0], 0)
+        self.git('remote', 'set-url', 'origin', 'https://invalid.example/not-the-site.git')
         self.assertNotEqual(self.check()[0], 0)
 
     def test_missing_origin_and_base_head_even_without_record(self):
@@ -167,6 +172,22 @@ class LetterDatesPreviewTests(unittest.TestCase):
         self.assertEqual(code, 0, report)
         self.assertFalse(report['blocking'], report)
         self.assertTrue(any('preview' in note.lower() for note in report['notes']))
+
+    def test_missing_or_wrong_independent_record_digest_blocks(self):
+        self.path.write_text(json.dumps(self.record())); self.path.chmod(0o600)
+        for extra in ([], ['--letter-dates-preview-review-sha256', '0' * 64]):
+            p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json',
+                '--letter-dates-preview-approval-file', str(self.path), *extra], env=ENV, capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_success_text_is_preview_only_not_vote(self):
+        self.path.write_text(json.dumps(self.record())); self.path.chmod(0o600)
+        digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        p = subprocess.run([sys.executable, str(self.repo / CHECKER),
+                '--letter-dates-preview-approval-file', str(self.path), '--letter-dates-preview-review-sha256', digest], env=ENV, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn('PREVIEW ONLY', p.stdout)
+        self.assertNotIn('OK TO VOTE', p.stdout)
 
 if __name__ == '__main__':
     unittest.main()
