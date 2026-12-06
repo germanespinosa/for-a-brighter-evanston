@@ -2100,6 +2100,16 @@ def main():
         status, _ = fetch(base_url)
         if status != 200:
             blocking.append(f"The sandbox home page {base_url} doesn't load (HTTP {status}). Wait for the build, or check the build status.")
+        if letter_dates:
+            script_url = urljoin(base_url, LETTER_DATES_SCRIPT) + '?revision=' + git('rev-parse', 'HEAD').strip()
+            try:
+                request = urllib.request.Request(script_url, headers={'User-Agent': 'fabian-sandbox-check'})
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    deployed = response.read(1024 * 1024)
+                    if response.status != 200 or response.geturl() != script_url or deployed != (ROOT / LETTER_DATES_SCRIPT).read_bytes():
+                        blocking.append('The deployed letter script does not match the reviewed candidate exactly.')
+            except (OSError, ValueError, urllib.error.URLError) as error:
+                blocking.append(f'The deployed letter script could not be verified: {error}')
         # Load all changed pages at once, then check every unique same-site
         # link at once; messages are reported in the same order as before.
         page_urls = [urljoin(base_url, page_url(path, fm).lstrip("/")) for path, fm, body, st in changed_pages]

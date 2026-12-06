@@ -51,14 +51,14 @@ class LetterDatesPreviewTests(unittest.TestCase):
                 'files': [{'path': p, 'sha256': hashlib.sha256((self.repo / p).read_bytes()).hexdigest()}
                           for p in (SCRIPT, CHECKER, TEST)]}
 
-    def check(self, record=None, args=()):
+    def check(self, record=None, args=(), env_extra=None):
         self.path.write_text(json.dumps(self.record() if record is None else record))
         self.path.chmod(0o600)
         digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
         p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json',
                             '--letter-dates-preview-approval-file', str(self.path),
                             '--letter-dates-preview-review-sha256', digest, *args],
-                           env=ENV, capture_output=True, text=True)
+                           env=dict(ENV, **(env_extra or {})), capture_output=True, text=True)
         try:
             report = json.loads(p.stdout)
         except json.JSONDecodeError:
@@ -164,7 +164,8 @@ class LetterDatesPreviewTests(unittest.TestCase):
         p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json'], env=ENV, capture_output=True, text=True)
         self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
         self.path.write_text(json.dumps(self.record())); self.path.chmod(0o644)
-        p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json', '--letter-dates-preview-approval-file', str(self.path)], env=ENV, capture_output=True, text=True)
+        digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        p = subprocess.run([sys.executable, str(self.repo / CHECKER), '--json', '--letter-dates-preview-approval-file', str(self.path), '--letter-dates-preview-review-sha256', digest], env=ENV, capture_output=True, text=True)
         self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
 
     def test_exact_real_candidate_and_synthetic_record_pass(self):
@@ -172,6 +173,15 @@ class LetterDatesPreviewTests(unittest.TestCase):
         self.assertEqual(code, 0, report)
         self.assertFalse(report['blocking'], report)
         self.assertTrue(any('preview' in note.lower() for note in report['notes']))
+
+    def test_url_requires_the_exact_deployed_script_not_a_stale_or_redirected_one(self):
+        stub = Path(self.temp.name) / 'sitecustomize.py'
+        stub.write_text('''import os, urllib.request\nfrom pathlib import Path\nclass R:\n def __init__(self, url): self.url=url; self.status=200\n def __enter__(self): return self\n def __exit__(self,*args): pass\n def read(self,*args):\n  if "letter-content.js" not in self.url: return b"<html></html>"\n  return Path(os.environ["FIXTURE_SCRIPT"]).read_bytes() if os.environ["FIXTURE_STATE"] != "stale" else b"stale script"\n def geturl(self):\n  return "https://evil.example/letter-content.js" if os.environ["FIXTURE_STATE"] == "redirect" else self.url\ndef fake(req,timeout=None): return R(req.full_url)\nurllib.request.urlopen=fake\n''')
+        opts = ('--url', 'https://forabrighterevanston.org/sandbox/home-hearings-resources/')
+        for state, expected in [('stale', 1), ('redirect', 1), ('correct', 0)]:
+            env={'PYTHONPATH':self.temp.name, 'FIXTURE_SCRIPT':str(self.repo / SCRIPT), 'FIXTURE_STATE':state}
+            code, report = self.check(args=opts, env_extra=env)
+            self.assertEqual(code, expected, (state, report))
 
     def test_missing_or_wrong_independent_record_digest_blocks(self):
         self.path.write_text(json.dumps(self.record())); self.path.chmod(0o600)
