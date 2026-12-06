@@ -176,9 +176,9 @@ class LetterDatesPreviewTests(unittest.TestCase):
 
     def test_url_requires_the_exact_deployed_script_not_a_stale_or_redirected_one(self):
         stub = Path(self.temp.name) / 'sitecustomize.py'
-        stub.write_text('''import os, urllib.request\nfrom pathlib import Path\nclass R:\n def __init__(self, url): self.url=url; self.status=200\n def __enter__(self): return self\n def __exit__(self,*args): pass\n def read(self,*args):\n  if "letter-content.js" not in self.url: return b"<html></html>"\n  return Path(os.environ["FIXTURE_SCRIPT"]).read_bytes() if os.environ["FIXTURE_STATE"] != "stale" else b"stale script"\n def geturl(self):\n  return "https://evil.example/letter-content.js" if os.environ["FIXTURE_STATE"] == "redirect" else self.url\ndef fake(req,timeout=None): return R(req.full_url)\nurllib.request.urlopen=fake\n''')
+        stub.write_text('''import os, urllib.request\nfrom pathlib import Path\nclass R:\n def __init__(self, url): self.url=url; self.status=200\n def __enter__(self): return self\n def __exit__(self,*args): pass\n def read(self,*args):\n  if "letter-content.js" not in self.url: return b"<html></html>"\n  if os.environ["FIXTURE_STATE"] == "stale" or (os.environ["FIXTURE_STATE"] == "split" and "?" not in self.url): return b"stale script"\n  return Path(os.environ["FIXTURE_SCRIPT"]).read_bytes()\n def geturl(self):\n  return "https://evil.example/letter-content.js" if os.environ["FIXTURE_STATE"] == "redirect" else self.url\ndef fake(req,timeout=None): return R(req.full_url)\nurllib.request.urlopen=fake\n''')
         opts = ('--url', 'https://forabrighterevanston.org/sandbox/home-hearings-resources/')
-        for state, expected in [('stale', 1), ('redirect', 1), ('correct', 0)]:
+        for state, expected in [('stale', 1), ('redirect', 1), ('split', 1), ('correct', 0)]:
             env={'PYTHONPATH':self.temp.name, 'FIXTURE_SCRIPT':str(self.repo / SCRIPT), 'FIXTURE_STATE':state}
             code, report = self.check(args=opts, env_extra=env)
             self.assertEqual(code, expected, (state, report))

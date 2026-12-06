@@ -2101,7 +2101,7 @@ def main():
         if status != 200:
             blocking.append(f"The sandbox home page {base_url} doesn't load (HTTP {status}). Wait for the build, or check the build status.")
         if letter_dates:
-            script_url = urljoin(base_url, LETTER_DATES_SCRIPT) + '?revision=' + git('rev-parse', 'HEAD').strip()
+            script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
             try:
                 request = urllib.request.Request(script_url, headers={'User-Agent': 'fabian-sandbox-check'})
                 with urllib.request.urlopen(request, timeout=20) as response:
