@@ -874,6 +874,18 @@ KIDS_CSS = 'assets/css/kids-overlooked.css'
 KIDS_PAGES = {'articles/the-kids-this-plan-overlooks/index.html',
               'es/articulos/los-ninos-que-este-plan-pasa-por-alto/index.html'}
 KIDS_SOURCE_DIGEST = 'ac158ad55a22e6646eccef112db256bab19d99ec0b6d5d4f29bc084a566b3c9e'
+HEADLINE_OLD_HEAD = 'bace8ed3b6752647934767ec77809d5358548599'
+HEADLINE_CANDIDATE = '32afd2e81c8f9f706f8dbc02bcbb5fc43c041caa'
+HEADLINE_OLD_DIGEST = 'be8d9852e6538ce6e393b2f5bdbd093705f24d6aeabb15655242f6e1a59b73f4'
+HEADLINE_SOURCE_DIGEST = '756532535cf1c232696295b4c3c92627c1327fa4dd12ffa8dc2d75c92bc0ec0c'
+HEADLINE_REPLACEMENTS = {
+    'articles/the-kids-this-plan-overlooks/index.html': (
+        '<h1>The kids this plan <span class="hl">overlooks.</span></h1>',
+        "<h1>D65's plan overlooks <span class=\"hl\">hundreds of high-need kids.</span></h1>"),
+    'es/articulos/los-ninos-que-este-plan-pasa-por-alto/index.html': (
+        '<h1>Los niños que este plan <span class="hl">pasa por alto.</span></h1>',
+        '<h1 style="font-size:clamp(32px,10vw,64px)">El plan del D65 pasa por alto a <span class="hl">cientos de niños con grandes necesidades.</span></h1>'),
+}
 KIDS_PDF = 'assets/files/stern-grohman-letter-to-board-2026-11-30.pdf'
 KIDS_PDF_DIGEST = 'e2d20ea7b2d12749202084191cc076f15114ab54373f5cc5a6ca7abb9e8b90d0'
 KIDS_ENTRIES = {('M', '_includes/header.html'), ('M', '_includes/pages/home.html'),
@@ -886,7 +898,8 @@ KIDS_ENTRIES = {('M', '_includes/header.html'), ('M', '_includes/pages/home.html
     ('A', 'assets/img/share-analysis-en.png'), ('A', 'assets/img/share-analysis-es.png')}
 
 
-def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, old_digest, base, sandbox_url):
+def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, old_digest, base, sandbox_url,
+                      headline_file=None, headline_digest=None, require_headline=False):
     old = numbers_record(old_file, old_digest)
     numbers = numbers_record(numbers_file, numbers_digest)
     record = numbers_record(filename, digest)
@@ -910,12 +923,41 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         for name, expected in nov16_inventory(historical, allowed).items():
             if not git('ls-tree', rev, '--', name).startswith('100644 ') or hashlib.sha256(blob(rev, name)).hexdigest() != expected:
                 raise ValueError(f'{name}: historical blob mismatch')
+    def entries(start, end):
+        items = git('diff', '--no-renames', '--name-status', '-z', start + '...' + end).split('\0')
+        return list(zip(items[0::2], items[1::2]))
+    current_candidate = KIDS_CANDIDATE
+    source_digest = KIDS_SOURCE_DIGEST
+    purpose = 'kids-combined-preview'
+    if require_headline:
+        if (digest != HEADLINE_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'kids-combined-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-article-local'
+                or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != KIDS_CANDIDATE
+                or record['head_commit'] != HEADLINE_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != KIDS_SOURCE_DIGEST):
+            raise ValueError('historical Kids record provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, HEADLINE_OLD_HEAD)}
+        if len(historical_paths) != 26:
+            raise ValueError('historical Kids inventory size mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', HEADLINE_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(HEADLINE_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Kids blob mismatch')
+        for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
+            problem = scoped_css_problem(blob(HEADLINE_OLD_HEAD, name).decode('utf-8'), scope, prefix=prefix)
+            if problem:
+                raise ValueError(f'{name}: historical Kids scope: {problem}')
+        record = numbers_record(headline_file, headline_digest)
+        current_candidate = HEADLINE_CANDIDATE
+        source_digest = HEADLINE_SOURCE_DIGEST
+        purpose = 'kids-headline-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
-            or record['purpose'] != 'kids-combined-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
-            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != KIDS_SOURCE_DIGEST
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != source_digest
             or record['checkout'] != str(ROOT.resolve())
-            or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != KIDS_CANDIDATE
+            or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != current_candidate
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
             or base != 'origin/main' or git('branch', '--show-current').strip() != 'sandbox/kids-preview-staging'):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
@@ -937,15 +979,27 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
             or any(not x.startswith('H ') for x in git('ls-files', '-v', '-z').split('\0') if x)):
         raise ValueError('Kids requires a clean checkout without ignored files or hidden index flags')
-    def entries(start, end):
-        items = git('diff', '--no-renames', '--name-status', '-z', start + '...' + end).split('\0')
-        return list(zip(items[0::2], items[1::2]))
     candidate = entries(KIDS_OLD_HEAD, KIDS_CANDIDATE)
-    later = entries(KIDS_CANDIDATE, 'HEAD')
     if len(candidate) != len(KIDS_ENTRIES) or set(candidate) != KIDS_ENTRIES:
         raise ValueError('Kids candidate inventory mismatch')
+    later = entries(KIDS_CANDIDATE, HEADLINE_OLD_HEAD if require_headline else 'HEAD')
     if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', KIDS_TEST)}:
         raise ValueError('only checker and Kids tests may change after candidate')
+    if require_headline:
+        if (git('rev-parse', HEADLINE_CANDIDATE + '^').strip() != HEADLINE_OLD_HEAD
+                or git('rev-parse', 'HEAD^').strip() != HEADLINE_CANDIDATE):
+            raise ValueError('headline candidate and checker must be direct children')
+        revised = entries(HEADLINE_OLD_HEAD, HEADLINE_CANDIDATE)
+        if len(revised) != 2 or set(revised) != {('M', name) for name in KIDS_PAGES}:
+            raise ValueError('headline candidate must change exactly two Kids pages')
+        for name, (before, after) in HEADLINE_REPLACEMENTS.items():
+            old_bytes = blob(HEADLINE_OLD_HEAD, name)
+            before, after = before.encode('utf-8'), after.encode('utf-8')
+            if old_bytes.count(before) != 1 or blob(HEADLINE_CANDIDATE, name) != old_bytes.replace(before, after, 1):
+                raise ValueError(f'{name}: headline must be the exact approved substitution')
+        later = entries(HEADLINE_CANDIDATE, 'HEAD')
+        if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('M', KIDS_TEST)}:
+            raise ValueError('only checker and Kids tests may change after headline candidate')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
     expected_paths = {p for _, p in entries(LETTER_DATES_BASE, KIDS_CANDIDATE)} | {KIDS_TEST}
     if len(all_changes) != len(expected_paths) or {p for _, p in all_changes} != expected_paths or any(s not in {'A', 'M'} for s, _ in all_changes):
@@ -963,7 +1017,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, KIDS_TEST} and data != blob(KIDS_CANDIDATE, name):
+        if name not in {LETTER_DATES_CHECKER, KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
         raise ValueError('Kids PDF digest mismatch')
@@ -1868,6 +1922,8 @@ def main():
     ap.add_argument("--numbers-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers record")
     ap.add_argument("--kids-preview-approval-file", help="private exact Kids combined preview record")
     ap.add_argument("--kids-preview-review-sha256", help="independently reviewed SHA-256 of the Kids record")
+    ap.add_argument("--kids-headline-preview-approval-file", help="private exact Kids headline preview record")
+    ap.add_argument("--kids-headline-preview-review-sha256", help="independently reviewed SHA-256 of the headline record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -1884,13 +1940,16 @@ def main():
     blocking, warnings, spanish, changes, notes = [], [], [], [], []
     numbers_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_HEAD, 'HEAD'], capture_output=True).returncode == 0
     kids_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', KIDS_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    headline_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', HEADLINE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
-                args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
+                args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
+                args.kids_headline_preview_approval_file, args.kids_headline_preview_review_sha256,
+                headline_candidate or bool(args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256))
             kids = numbers = True
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
