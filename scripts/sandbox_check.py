@@ -865,6 +865,126 @@ def load_numbers_preview(filename, digest, old_filename, old_digest, base, sandb
     return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
 
 
+# Exact Kids/navigation preview bridge. Synthetic records do not attest review.
+KIDS_CANDIDATE = 'cf123291b7e1a3d591f25893f94e127b0183d5eb'
+KIDS_OLD_HEAD = '54b6fbaa8b75fc306ec44be29990c26dbaf67d72'
+KIDS_NUMBERS_DIGEST = '627a0b1e728a709d271a3c0585689e95c0b4e5af349493cdb538cc447e1a5664'
+KIDS_TEST = 'scripts/tests/test_kids_preview.py'
+KIDS_CSS = 'assets/css/kids-overlooked.css'
+KIDS_PAGES = {'articles/the-kids-this-plan-overlooks/index.html',
+              'es/articulos/los-ninos-que-este-plan-pasa-por-alto/index.html'}
+KIDS_SOURCE_DIGEST = 'ac158ad55a22e6646eccef112db256bab19d99ec0b6d5d4f29bc084a566b3c9e'
+KIDS_PDF = 'assets/files/stern-grohman-letter-to-board-2026-11-30.pdf'
+KIDS_PDF_DIGEST = 'e2d20ea7b2d12749202084191cc076f15114ab54373f5cc5a6ca7abb9e8b90d0'
+KIDS_ENTRIES = {('M', '_includes/header.html'), ('M', '_includes/pages/home.html'),
+    ('A', 'analysis/index.html'), ('A', 'es/analisis/index.html'),
+    ('M', SITE_UPDATE_CSS), ('A', KIDS_CSS), ('M', NUMBERS_PAGE), ('M', NUMBERS_CSS), ('A', KIDS_PDF),
+    *{('A', page) for page in KIDS_PAGES},
+    *{('A', 'assets/img/kids-overlooked/' + name) for name in (
+        'map-2643d9dda77a.jpg', 'map-b77859c86db8.jpg', 'poster-975b3ce6b8a4.jpg',
+        'poster-c7bb8d83632a.jpg', 'poster-fce240c2029d.jpg', 'share-en.png', 'share-es.png')},
+    ('A', 'assets/img/share-analysis-en.png'), ('A', 'assets/img/share-analysis-es.png')}
+
+
+def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, old_digest, base, sandbox_url):
+    old = numbers_record(old_file, old_digest)
+    numbers = numbers_record(numbers_file, numbers_digest)
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'candidate_commit', 'head_commit', 'files'}
+    if (old_digest != NUMBERS_OLD_DIGEST or not isinstance(old, dict) or set(old) != keys
+            or type(old['version']) is not int or old['version'] != 1 or old['purpose'] != 'letter-dates-preview'
+            or old['sandbox_id'] != SITE_UPDATE_SANDBOX or old['checkout'] != '/home/german/fabian-workspaces/letter-hearing-dates-local'
+            or old['base_commit'] != LETTER_DATES_BASE or old['candidate_commit'] != LETTER_DATES_CANDIDATE or old['head_commit'] != NUMBERS_OLD_HEAD
+            or hashlib.sha256(json.dumps(old['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != LETTER_DATES_SOURCE_DIGEST):
+        raise ValueError('historical letter provenance mismatch')
+    if (numbers_digest != KIDS_NUMBERS_DIGEST or not isinstance(numbers, dict) or set(numbers) != keys
+            or type(numbers['version']) is not int or numbers['version'] != 1 or numbers['purpose'] != 'numbers-combined-preview'
+            or numbers['sandbox_id'] != SITE_UPDATE_SANDBOX or numbers['checkout'] != '/home/german/fabian-workspaces/numbers-combined-preview-local'
+            or numbers['base_commit'] != LETTER_DATES_BASE or numbers['candidate_commit'] != NUMBERS_HEAD or numbers['head_commit'] != KIDS_OLD_HEAD
+            or hashlib.sha256(json.dumps(numbers['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != NUMBERS_SOURCE_DIGEST):
+        raise ValueError('historical Numbers provenance mismatch')
+    def blob(rev, name):
+        return subprocess.run(['git', '-C', str(ROOT), 'show', f'{rev}:{name}'], check=True, capture_output=True).stdout
+    for historical, rev, allowed in ((old, NUMBERS_OLD_HEAD, {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}),
+            (numbers, KIDS_OLD_HEAD, {NUMBERS_PAGE, NUMBERS_CSS, NUMBERS_CARD, LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, NUMBERS_TEST})):
+        for name, expected in nov16_inventory(historical, allowed).items():
+            if not git('ls-tree', rev, '--', name).startswith('100644 ') or hashlib.sha256(blob(rev, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical blob mismatch')
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'kids-combined-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or not isinstance(record['source'], dict)
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != KIDS_SOURCE_DIGEST
+            or record['checkout'] != str(ROOT.resolve())
+            or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != KIDS_CANDIDATE
+            or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+            or base != 'origin/main' or git('branch', '--show-current').strip() != 'sandbox/kids-preview-staging'):
+        raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
+    if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != LETTER_DATES_BASE
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+        raise ValueError('Kids origin or base mismatch')
+    for earlier, later in ((LETTER_DATES_HOSTED, LETTER_DATES_BASE), (LETTER_DATES_CANDIDATE, NUMBERS_OLD_HEAD),
+                           (NUMBERS_OLD_HEAD, NUMBERS_HEAD), (NUMBERS_HEAD, KIDS_OLD_HEAD),
+                           (KIDS_OLD_HEAD, KIDS_CANDIDATE), (KIDS_CANDIDATE, 'HEAD')):
+        if git('merge-base', earlier, later).strip() != earlier:
+            raise ValueError('Kids ancestry mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if (url.scheme != 'https' or url.netloc != 'forabrighterevanston.org'
+                or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment):
+            raise ValueError('Kids sandbox URL mismatch')
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not x.startswith('H ') for x in git('ls-files', '-v', '-z').split('\0') if x)):
+        raise ValueError('Kids requires a clean checkout without ignored files or hidden index flags')
+    def entries(start, end):
+        items = git('diff', '--no-renames', '--name-status', '-z', start + '...' + end).split('\0')
+        return list(zip(items[0::2], items[1::2]))
+    candidate = entries(KIDS_OLD_HEAD, KIDS_CANDIDATE)
+    later = entries(KIDS_CANDIDATE, 'HEAD')
+    if len(candidate) != len(KIDS_ENTRIES) or set(candidate) != KIDS_ENTRIES:
+        raise ValueError('Kids candidate inventory mismatch')
+    if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', KIDS_TEST)}:
+        raise ValueError('only checker and Kids tests may change after candidate')
+    all_changes = entries(LETTER_DATES_BASE, 'HEAD')
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, KIDS_CANDIDATE)} | {KIDS_TEST}
+    if len(all_changes) != len(expected_paths) or {p for _, p in all_changes} != expected_paths or any(s not in {'A', 'M'} for s, _ in all_changes):
+        raise ValueError('full changed inventory mismatch')
+    approved = nov16_inventory(record, expected_paths)
+    for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111):
+            raise ValueError(f'{name}: tracked files must be regular and non-executable')
+    for name, expected in approved.items():
+        data = blob('HEAD', name)
+        if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
+            raise ValueError(f'{name}: record, committed and working bytes differ')
+        if name not in {LETTER_DATES_CHECKER, KIDS_TEST} and data != blob(KIDS_CANDIDATE, name):
+            raise ValueError(f'{name}: exact candidate bytes changed')
+    if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
+        raise ValueError('Kids PDF digest mismatch')
+    for name in (NUMBERS_CARD, LETTER_DATES_SCRIPT, NUMBERS_TEST, LETTER_DATES_TEST):
+        if blob('HEAD', name) != blob(KIDS_OLD_HEAD, name):
+            raise ValueError(f'{name}: held preview bytes changed')
+    for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
+        problem = scoped_css_problem((ROOT / name).read_text(encoding='utf-8'), scope, prefix=prefix)
+        if problem:
+            raise ValueError(f'{name}: {problem}')
+    uses = set()
+    for name in git('ls-files', '-z').split('\0'):
+        if name.endswith(('.html', '.md')):
+            fm = parse_front_matter(split_front_matter((ROOT / name).read_text(encoding='utf-8'))[0])
+            if fm.get('css') == 'kids-overlooked.css':
+                uses.add(name)
+    if uses != KIDS_PAGES:
+        raise ValueError('Kids CSS must load on exactly the two approved pages')
+    return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
+
+
 # Separate provenance pins: content is not permission for process maintenance.
 LETTER_VOTE_SOURCE_DIGEST = "c216bf944d4b60ba8f9c3cc12f71e619021f68cba249e547ff453e50c0d1aa30"
 LETTER_VOTE_MAINTENANCE_SOURCE_DIGEST = "26ffb965db9260b8afff15da6faf7bc1da000b4aab1de5915da82038806a88c1"
@@ -1746,6 +1866,8 @@ def main():
     ap.add_argument("--letter-dates-preview-review-sha256", help="independently reviewed SHA-256 of the exact preview record")
     ap.add_argument("--numbers-preview-approval-file", help="private exact Numbers combined preview record")
     ap.add_argument("--numbers-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers record")
+    ap.add_argument("--kids-preview-approval-file", help="private exact Kids combined preview record")
+    ap.add_argument("--kids-preview-review-sha256", help="independently reviewed SHA-256 of the Kids record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -1761,9 +1883,16 @@ def main():
 
     blocking, warnings, spanish, changes, notes = [], [], [], [], []
     numbers_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_HEAD, 'HEAD'], capture_output=True).returncode == 0
+    kids_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', KIDS_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
+    kids = False
     try:
-        if numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256:
+            letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
+                args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
+                args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
+            kids = numbers = True
+        elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
             numbers = True
@@ -1774,8 +1903,11 @@ def main():
         blocking.append(f"Invalid letter dates preview approval: {error}")
     if letter_dates:
         notes.append("Letter dates preview only; independent provenance and checker review, normal team review and vote, and all other holds remain. This is not publication authorization.")
-    if numbers:
+    if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
+    if kids:
+        warnings.append("Numbers preview: six source-link placeholders remain; claims and figures require confirmation; the article is English-only. No publication is authorized.")
+        warnings.append("Kids preview: two Kids brief links are placeholders; three missing videos use posters; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
     candidate_in_head = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                                         LETTER_DATES_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     if candidate_in_head and not letter_dates:
@@ -1911,6 +2043,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if kids and path in {KIDS_CSS, KIDS_TEST}:
+            changes.append(f"Scoped Kids preview {verb}: {path}")
+            continue
         if numbers and path in {NUMBERS_CSS, NUMBERS_TEST}:
             changes.append(f"Scoped Numbers preview {verb}: {path}")
             continue
@@ -1979,7 +2114,7 @@ def main():
             continue
         if path == SITE_UPDATE_CSS or path in SITE_UPDATE_ICS:
             target = ROOT / path
-            if git("branch", "--show-current").strip() == "sandbox/" + SITE_UPDATE_SANDBOX:
+            if git("branch", "--show-current").strip() == "sandbox/" + SITE_UPDATE_SANDBOX or (kids and path == SITE_UPDATE_CSS):
                 if (status not in {"A", "M"} or any(p.is_symlink() for p in (target, *target.parents))
                         or not target.is_file() or not git("ls-tree", "HEAD", "--", path).startswith("100644 ")):
                     blocking.append(f"{path}: approved site-update files must be regular, non-executable files; deletion is not authorized.")
@@ -2107,6 +2242,8 @@ def main():
             for k in ("css", "scripts", "nav", "is_home"):
                 if k in fm:
                     if numbers and path == NUMBERS_PAGE and k == 'css' and fm[k] == 'numbers-that-arent-real.css':
+                        continue
+                    if kids and path in KIDS_PAGES and k == 'css' and fm[k] == 'kids-overlooked.css':
                         continue
                     blocking.append(f"{label}: new pages can't set {k!r}; that changes how the site works.")
         base_text = git_show(args.base, path)
