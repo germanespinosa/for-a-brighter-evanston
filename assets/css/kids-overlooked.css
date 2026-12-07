@@ -1,5 +1,3 @@
----
----
 /* For a Brighter Evanston: "The kids this plan overlooks" page + home box.
    Matches the live site's tokens (navy #13224F, gold #D9B96E, cream #FBF6EC, Archivo + Public Sans). */
 .kids-article{--navy:#13224F;--navy-deep:#0B1638;--gold:#D9B96E;--cream:#FBF6EC;--steel:#36558A;--ink:#2B3A5F;--mist:#C9D1E6;--tint:#EEF1F6;--blue:#3D5486}
@@ -41,7 +39,8 @@
 .kids-article .navy{background:var(--navy);color:#fff}
 .kids-article .deep{background:var(--navy-deep);color:#fff}
 .kids-article .white{background:#fff}
-.kids-article .map{background-color:var(--blue);background-image:url({{ '/assets/img/kids-overlooked/map-2643d9dda77a.jpg' | relative_url }});background-size:cover;background-position:center}
+.kids-article .map{background-color:var(--blue);position:relative;isolation:isolate;overflow:hidden}
+.kids-article .map-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-1}
 /* hero */
 .kids-article .hero{color:#fff;padding:88px 32px 96px}
 .kids-article .hero .stack{gap:22px}
@@ -79,7 +78,7 @@
 .kids-article .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .kids-article .vid{background:var(--navy-deep);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
 .kids-article .vid video{width:100%;aspect-ratio:9/16;background:#000;display:block}
-.kids-article .vid .ph{aspect-ratio:9/16;background:var(--blue) url({{ '/assets/img/kids-overlooked/map-b77859c86db8.jpg' | relative_url }}) center/cover;display:flex;align-items:flex-end;padding:20px;font-family:"Archivo",sans-serif;font-weight:900;font-size:24px;line-height:1.1}
+.kids-article .vid .ph{aspect-ratio:9/16;background:var(--blue);display:flex;align-items:flex-end;padding:20px;font-family:"Archivo",sans-serif;font-weight:900;font-size:24px;line-height:1.1}
 .kids-article .vid .cap{padding:16px 18px;font-size:15px;color:var(--mist)}
 .kids-article .vid .cap b{color:#fff;display:block;font-family:"Archivo",sans-serif;font-weight:800;font-size:17px}
 /* method */
@@ -101,7 +100,7 @@
 .kids-article .site-f .small{color:var(--mist)}
 .kids-article .draft{background:#E8731A;color:#fff;text-align:center;font-family:"Archivo",sans-serif;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;padding:8px}
 /* home box */
-.kids-article .hbox{background-color:var(--navy);background-image:linear-gradient(90deg,rgba(19,34,79,.96) 0%,rgba(19,34,79,.88) 52%,rgba(19,34,79,.35) 100%),url({{ '/assets/img/kids-overlooked/map-2643d9dda77a.jpg' | relative_url }});background-size:cover;background-position:center;color:#fff;border-radius:4px;padding:44px 44px;display:flex;flex-wrap:wrap;gap:32px 48px;align-items:center}
+.kids-article .hbox{background-color:var(--navy);color:#fff;border-radius:4px;padding:44px 44px;display:flex;flex-wrap:wrap;gap:32px 48px;align-items:center}
 .kids-article .hbox .l{flex:1 1 440px;display:flex;flex-direction:column;gap:16px}
 .kids-article .hbox h2{font-size:clamp(30px,3.6vw,42px)}
 .kids-article .hbox p{margin:0;font-size:18px;color:#E6EAF5;max-width:560px}
