@@ -12,12 +12,14 @@
 {%- endif -%}
 {%- if page.lang == 'es' -%}
   {%- assign nav_facts = 'Los hechos' -%}{%- assign url_facts = '/es/opciones/' -%}
+  {%- assign url_analysis = '/es/analisis/' -%}{%- assign url_kids = '/es/articulos/los-ninos-que-este-plan-pasa-por-alto/' -%}
   {%- assign nav_hearings = 'Audiencias' -%}{%- assign url_hearings = '/es/audiencias/' -%}
   {%- assign nav_resources = 'Recursos' -%}{%- assign url_resources = '/es/recursos/' -%}
   {%- assign nav_news = 'En las noticias' -%}
   {%- assign nav_pledge = 'Firma el compromiso' -%}
 {%- else -%}
   {%- assign nav_facts = 'The Facts' -%}{%- assign url_facts = '/home/options/' -%}
+  {%- assign url_analysis = '/analysis/' -%}{%- assign url_kids = '/articles/the-kids-this-plan-overlooks/' -%}
   {%- assign nav_hearings = 'Hearings' -%}{%- assign url_hearings = '/hearings/' -%}
   {%- assign nav_resources = 'Resources' -%}{%- assign url_resources = '/resources/' -%}
   {%- assign nav_news = 'In The News' -%}
@@ -30,7 +32,15 @@
     </a>
     <nav class="cx-nav" aria-label="{{ t.nav.label }}">
       <ul class="cx-nav__list">
-        <li><a href="{{ url_facts | relative_url }}"{% if cur == 'facts' %} aria-current="page"{% endif %}>{{ nav_facts }}</a></li>
+        <li class="cx-nav__facts"><details class="cx-nav__dropdown">
+          <summary>{{ nav_facts }}</summary>
+          <ul class="cx-nav__submenu">
+            <li><a href="{{ url_facts | relative_url }}"{% if u == url_facts %} aria-current="page"{% endif %}>{% if page.lang == 'es' %}Opciones y modelo financiero{% else %}Options and financial model{% endif %}</a></li>
+            <li><a href="{{ url_analysis | relative_url }}"{% if u == url_analysis %} aria-current="page"{% endif %}>{% if page.lang == 'es' %}Nuestro análisis{% else %}Our Analysis{% endif %}</a></li>
+            <li><a href="{{ '/articles/numbers-that-arent-real/' | relative_url }}"{% if u == '/articles/numbers-that-arent-real/' %} aria-current="page"{% endif %}{% if page.lang == 'es' %} hreflang="en"{% endif %}><span{% if page.lang == 'es' %} lang="en"{% endif %}>Numbers That Aren’t Real</span>{% if page.lang == 'es' %} (en inglés; borrador){% else %} (draft){% endif %}</a></li>
+            <li><a href="{{ url_kids | relative_url }}"{% if u == url_kids %} aria-current="page"{% endif %}>{% if page.lang == 'es' %}Los niños que este plan pasa por alto (borrador){% else %}The Kids This Plan Overlooks (draft){% endif %}</a></li>
+          </ul>
+        </details></li>
         <li><a href="{{ url_hearings | relative_url }}"{% if cur == 'hearings' %} aria-current="page"{% endif %}>{{ nav_hearings }}</a></li>
         <li><a href="{{ url_resources | relative_url }}"{% if cur == 'resources' %} aria-current="page"{% endif %}>{{ nav_resources }}</a></li>
         <li><a href="{{ t.urls.news | relative_url }}"{% if cur == 'news' %} aria-current="page"{% endif %}>{{ nav_news }}</a></li>

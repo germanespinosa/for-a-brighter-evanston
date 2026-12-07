@@ -1,0 +1,19 @@
+<div class="cx">
+  <section class="cx-section cx-section--cream" aria-labelledby="analysis-title">
+    <div class="cx-wrap">
+      <p class="cx-eyebrow">{% if page.lang == 'es' %}Los hechos{% else %}The Facts{% endif %}</p>
+      <h1 class="cx-h1" id="analysis-title">{% if page.lang == 'es' %}Nuestro análisis{% else %}Our Analysis{% endif %}</h1>
+      <p class="cx-body">{% if page.lang == 'es' %}Vista previa: artículos en borrador para revisión.{% else %}Preview: draft articles for review.{% endif %}</p>
+      <div class="cx-grid cx-grid--2">
+        <article class="cx-card cx-card--white">
+          <p class="cx-eyebrow">{% if page.lang == 'es' %}Borrador · en inglés{% else %}Draft{% endif %}</p>
+          <h2 class="cx-card__title"><a class="cx-link" href="{{ '/articles/numbers-that-arent-real/' | relative_url }}"{% if page.lang == 'es' %} hreflang="en"{% endif %}><span{% if page.lang == 'es' %} lang="en"{% endif %}>Numbers That Aren’t Real</span></a></h2>
+        </article>
+        <article class="cx-card cx-card--white">
+          <p class="cx-eyebrow">{% if page.lang == 'es' %}Borrador{% else %}Draft{% endif %}</p>
+          <h2 class="cx-card__title"><a class="cx-link" href="{% if page.lang == 'es' %}{{ '/es/articulos/los-ninos-que-este-plan-pasa-por-alto/' | relative_url }}{% else %}{{ '/articles/the-kids-this-plan-overlooks/' | relative_url }}{% endif %}">{% if page.lang == 'es' %}Los niños que este plan pasa por alto{% else %}The Kids This Plan Overlooks{% endif %}</a></h2>
+        </article>
+      </div>
+    </div>
+  </section>
+</div>

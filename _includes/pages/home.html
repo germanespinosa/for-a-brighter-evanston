@@ -45,6 +45,14 @@
   </div>
 </section>
 
+<section class="cx-section cx-section--cream" aria-labelledby="featured-analysis-title">
+  <div class="cx-wrap">
+    <p class="cx-eyebrow">{% if es %}Vista previa · borrador · en inglés{% else %}Preview · draft{% endif %}</p>
+    <h2 class="cx-h2 cx-h2--md" id="featured-analysis-title"><a class="cx-link" href="{{ '/articles/numbers-that-arent-real/' | relative_url }}"{% if es %} hreflang="en"{% endif %}><span{% if es %} lang="en"{% endif %}>Numbers That Aren’t Real</span></a></h2>
+    <a class="cx-link" href="{% if es %}{{ '/es/analisis/' | relative_url }}{% else %}{{ '/analysis/' | relative_url }}{% endif %}">{% if es %}Nuestro análisis{% else %}Our Analysis{% endif %}</a>
+  </div>
+</section>
+
 <section class="cx-section cx-section--navy cx-grid-bg" aria-labelledby="why-title">
   <div class="cx-wrap">
     <p class="cx-eyebrow">{% if es %}Esto va más allá de dos escuelas. Se trata del futuro de Evanston.{% else %}This is bigger than two schools. It's about Evanston's future.{% endif %}</p>
