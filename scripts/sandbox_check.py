@@ -762,6 +762,109 @@ def load_letter_dates_preview(filename, review_digest, base, sandbox_url):
     return set(approved)
 
 
+# The Numbers bridge is preview-only, not a vote or publication approval.
+NUMBERS_OLD_HEAD = '0bbcd02b8f77f0b4b1bfc1984dd1efeb1a8c9b46'
+NUMBERS_HEAD = 'ba0c6bf484020ac93ae7c413c60d21f82f13340b'
+NUMBERS_OLD_DIGEST = '465f5f2fb04db55aa504dabac18f5a76512130c155c1ab876422baa8e1525cc9'
+NUMBERS_PAGE = 'articles/numbers-that-arent-real/index.html'
+NUMBERS_CSS = 'assets/css/numbers-that-arent-real.css'
+NUMBERS_CARD = 'assets/img/share-numbers-draft-en-332b11228b.jpg'
+NUMBERS_TEST = 'scripts/tests/test_numbers_preview.py'
+NUMBERS_SOURCE_DIGEST = 'd4595c31f7f195ecdd26fbc59fa509fb8be7e8423de7793343e6ca003778152c'
+
+
+def numbers_record(filename, digest):
+    if not filename or not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest):
+        raise ValueError('each record requires its own independent SHA-256')
+    path = Path(filename).absolute()
+    if any(p.is_symlink() for p in (path, *path.parents)) or path.resolve().is_relative_to(ROOT.resolve()):
+        raise ValueError('record must be outside the checkout, without symlinks')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+            raise ValueError('record must be operator-owned regular file mode 0600')
+        raw = stream.read()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError('record digest mismatch')
+    return json.loads(raw, object_pairs_hook=unique_json_fields)
+
+
+def load_numbers_preview(filename, digest, old_filename, old_digest, base, sandbox_url):
+    old = numbers_record(old_filename, old_digest)
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'candidate_commit', 'head_commit', 'files'}
+    if (old_digest != NUMBERS_OLD_DIGEST or not isinstance(old, dict) or set(old) != keys
+            or type(old['version']) is not int or old['version'] != 1 or old['purpose'] != 'letter-dates-preview'
+            or old['sandbox_id'] != 'home-hearings-resources' or old['checkout'] != '/home/german/fabian-workspaces/letter-hearing-dates-local'
+            or old['base_commit'] != LETTER_DATES_BASE or old['candidate_commit'] != LETTER_DATES_CANDIDATE
+            or old['head_commit'] != NUMBERS_OLD_HEAD
+            or hashlib.sha256(json.dumps(old['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != LETTER_DATES_SOURCE_DIGEST):
+        raise ValueError('historical letter record provenance, original checkout or digest mismatch')
+    old_files = nov16_inventory(old, {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST})
+    for name, expected in old_files.items():
+        historical = subprocess.run(['git', '-C', str(ROOT), 'show', f'{NUMBERS_OLD_HEAD}:{name}'], check=True, capture_output=True).stdout
+        if not git('ls-tree', NUMBERS_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(historical).hexdigest() != expected:
+            raise ValueError(f'{name}: historical git blob mismatch')
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'numbers-combined-preview' or record['sandbox_id'] != 'home-hearings-resources'
+            or not isinstance(record['source'], dict)
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != NUMBERS_SOURCE_DIGEST
+            or record['checkout'] != str(ROOT.resolve())
+            or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != NUMBERS_HEAD
+            or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+            or git('branch', '--show-current').strip() != 'sandbox/numbers-combined-preview' or base != 'origin/main'):
+        raise ValueError('Numbers record schema, provenance, checkout, branch, base or HEAD mismatch')
+    if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != LETTER_DATES_BASE
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE
+            or git('merge-base', NUMBERS_OLD_HEAD, NUMBERS_HEAD).strip() != NUMBERS_OLD_HEAD
+            or git('merge-base', NUMBERS_HEAD, 'HEAD').strip() != NUMBERS_HEAD
+            or git('merge-base', LETTER_DATES_CANDIDATE, NUMBERS_OLD_HEAD).strip() != LETTER_DATES_CANDIDATE
+            or git('merge-base', LETTER_DATES_HOSTED, LETTER_DATES_BASE).strip() != LETTER_DATES_HOSTED):
+        raise ValueError('Numbers origin, base or ancestry mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if (url.scheme != 'https' or url.netloc != 'forabrighterevanston.org'
+                or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment):
+            raise ValueError('Numbers sandbox URL mismatch')
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not entry.startswith('H ') for entry in git('ls-files', '-v', '-z').split('\0') if entry)):
+        raise ValueError('Numbers preview requires a clean checkout without hidden flags or ignored files')
+    def entries(start, end):
+        diff = git('diff', '--no-renames', '--name-status', '-z', f'{start}...{end}').split('\0')
+        return list(zip(diff[0::2], diff[1::2]))
+    initial = entries(NUMBERS_OLD_HEAD, NUMBERS_HEAD)
+    later = entries(NUMBERS_HEAD, 'HEAD')
+    if len(initial) != 3 or set(initial) != {('A', NUMBERS_PAGE), ('A', NUMBERS_CSS), ('A', NUMBERS_CARD)}:
+        raise ValueError('Numbers candidate must contain exactly the three approved additions')
+    if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_TEST)}:
+        raise ValueError('only checker and Numbers tests may change after the candidate')
+    approved = nov16_inventory(record, {NUMBERS_PAGE, NUMBERS_CSS, NUMBERS_CARD, LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, NUMBERS_TEST})
+    for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111):
+            raise ValueError(f'{name}: tracked files must be regular and non-executable')
+    for name, expected in approved.items():
+        data = subprocess.run(['git', '-C', str(ROOT), 'show', f'HEAD:{name}'], check=True, capture_output=True).stdout
+        if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
+            raise ValueError(f'{name}: record, committed and working bytes differ')
+        if name in {NUMBERS_PAGE, NUMBERS_CSS, NUMBERS_CARD, LETTER_DATES_SCRIPT}:
+            rev = NUMBERS_OLD_HEAD if name == LETTER_DATES_SCRIPT else NUMBERS_HEAD
+            original = subprocess.run(['git', '-C', str(ROOT), 'show', f'{rev}:{name}'], check=True, capture_output=True).stdout
+            if data != original:
+                raise ValueError(f'{name}: historical approved bytes changed')
+    problem = scoped_css_problem((ROOT / NUMBERS_CSS).read_text(encoding='utf-8'), '.numbers-article')
+    if problem:
+        raise ValueError(f'{NUMBERS_CSS}: {problem}')
+    return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
+
+
 # Separate provenance pins: content is not permission for process maintenance.
 LETTER_VOTE_SOURCE_DIGEST = "c216bf944d4b60ba8f9c3cc12f71e619021f68cba249e547ff453e50c0d1aa30"
 LETTER_VOTE_MAINTENANCE_SOURCE_DIGEST = "26ffb965db9260b8afff15da6faf7bc1da000b4aab1de5915da82038806a88c1"
@@ -1641,6 +1744,8 @@ def main():
     ap.add_argument("--hearing-approval-file", help="private exact closure-hearings authorization and maintenance record")
     ap.add_argument("--letter-dates-preview-approval-file", help="private exact letter date preview record; not publication approval")
     ap.add_argument("--letter-dates-preview-review-sha256", help="independently reviewed SHA-256 of the exact preview record")
+    ap.add_argument("--numbers-preview-approval-file", help="private exact Numbers combined preview record")
+    ap.add_argument("--numbers-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -1655,13 +1760,22 @@ def main():
     args = ap.parse_args()
 
     blocking, warnings, spanish, changes, notes = [], [], [], [], []
+    numbers_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_HEAD, 'HEAD'], capture_output=True).returncode == 0
+    numbers = False
     try:
-        letter_dates = load_letter_dates_preview(args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
+        if numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
+            letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
+                args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
+            numbers = True
+        else:
+            letter_dates = load_letter_dates_preview(args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
     except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError) as error:
         letter_dates = set()
         blocking.append(f"Invalid letter dates preview approval: {error}")
     if letter_dates:
         notes.append("Letter dates preview only; independent provenance and checker review, normal team review and vote, and all other holds remain. This is not publication authorization.")
+    if numbers:
+        notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     candidate_in_head = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                                         LETTER_DATES_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     if candidate_in_head and not letter_dates:
@@ -1797,6 +1911,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if numbers and path in {NUMBERS_CSS, NUMBERS_TEST}:
+            changes.append(f"Scoped Numbers preview {verb}: {path}")
+            continue
         if path in letter_dates:
             changes.append(f"Scoped letter dates preview {verb}: {path}")
             continue
@@ -1989,6 +2106,8 @@ def main():
             warnings.append(f"{label}: include the sharing card in review; check page-specific visual relevance, localized English/Spanish title and description, and localized image text. A language-neutral image may be shared; 1200×630 is recommended. This check cannot verify visual meaning or platform caches.")
             for k in ("css", "scripts", "nav", "is_home"):
                 if k in fm:
+                    if numbers and path == NUMBERS_PAGE and k == 'css' and fm[k] == 'numbers-that-arent-real.css':
+                        continue
                     blocking.append(f"{label}: new pages can't set {k!r}; that changes how the site works.")
         base_text = git_show(args.base, path)
         if base_text is not None:
