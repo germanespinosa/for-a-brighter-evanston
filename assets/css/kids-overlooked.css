@@ -28,6 +28,7 @@
 .kids-article .grid{display:flex;flex-wrap:wrap;gap:16px}
 .kids-article .card{flex:1 1 300px;background:#fff;border-top:4px solid var(--gold);border-radius:4px;padding:28px;display:flex;flex-direction:column;gap:10px}
 .kids-article .card p{margin:0;color:var(--ink);font-size:16px}
+.kids-article .card:not(.dark) h3{color:var(--navy)}
 .kids-article .card.tint{background:var(--tint)}
 .kids-article .card.dark{background:var(--navy-deep);color:#fff}
 .kids-article .card.dark p{color:var(--mist)}

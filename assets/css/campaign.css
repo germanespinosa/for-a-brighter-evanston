@@ -48,6 +48,7 @@
   .cx-nav__list a, .cx-nav__lang { font-size: .875rem; }
   .cx-nav__cta { min-height: 38px; padding: 7px 12px; font-size: .875rem; }
   .cx-nav__dropdown summary { min-height: 44px; display: list-item; align-content: center; font-size: .875rem; }
+  .cx-nav__submenu { position: static; width: min(320px, calc(100vw - 32px)); }
 }
 
 /* ---------- Alert bar ---------- */
