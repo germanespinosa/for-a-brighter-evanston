@@ -907,6 +907,22 @@ NUMBERS_NEW_CANDIDATE = '81d9f4d759f8ff9a82cbed744494b439876e807f'
 NUMBERS_NEW_OLD_DIGEST = '9c8da8a6ade9fc4023eed7580ab050a67caeae0d766dfa0cbea16ffe08caf1cc'
 NUMBERS_NEW_SOURCE_DIGEST = '4c85dd91b2f46c2dbefa80e1fd9f473312e60b13f37990bed598fc2e06f79a6a'
 NUMBERS_NEW_TEST = 'scripts/tests/test_numbers_new_revision_preview.py'
+NUMBERS_HOME_OLD_HEAD = '6de3c8154aa755eebe0a393310b9ea700dcfbc5f'
+NUMBERS_HOME_CANDIDATE = '2c9c878d7c1d97898dbce4c998e1f908155ac5d7'
+NUMBERS_HOME_OLD_DIGEST = '16f3d2b61a9d5e40dfb0a5b97ec77f80556885fb867c1ae30b60964c0551f915'
+NUMBERS_HOME_SOURCE_DIGEST = '23231172dcd02c6a5da8694386dadf490132cb236b38affeb875c09ebc71a3af'
+NUMBERS_HOME_TEST = 'scripts/tests/test_numbers_home_preview.py'
+NUMBERS_HOME_INCLUDE = '_includes/home-598.html'
+NUMBERS_HOME_TEMPLATE = '_includes/pages/home.html'
+NUMBERS_HOME_CSS = 'assets/css/home-598.css'
+NUMBERS_HOME_MOLLY = 'assets/files/molly-cusick-letter-to-board-2026-12-07.pdf'
+NUMBERS_HOME_ASSETS = {
+    NUMBERS_HOME_INCLUDE: ('61fc4c795b82b75c2ed48b7ec995e249cdae37275619159a548daa83b76c8256', 2382),
+    NUMBERS_HOME_TEMPLATE: ('930797fa5565a7727446d2a3bd4fc4071d906a5d7c823eeab6cd09d95967a60c', 143142),
+    NUMBERS_HOME_CSS: ('ac691bc8fff85c8277465ba664e72b0d5f99a45e6b08c124af8545212fbea731', 5168),
+    NUMBERS_HOME_MOLLY: ('123f1949cccbf562c66123d229f0b8360a31d0f5c6c6b070723309c77a500082', 84420),
+}
+NUMBERS_HOME_ENTRIES = {('A', NUMBERS_HOME_INCLUDE), ('M', NUMBERS_HOME_TEMPLATE), ('A', NUMBERS_HOME_CSS), ('M', NUMBERS_PAGE), ('M', NUMBERS_HOME_MOLLY)}
 NUMBERS_NEW_VIDEOS = {
     'assets/video/numbers/Clip_Callahan_Its_a_Tool.mp4': ('cb604414b4a66a27e19a495236d1b36c6cc356011c47fdf2fbbe7717a60b229a', 3521337),
     'assets/video/numbers/Clip_StudioGC_10_Year_19_Million.mp4': ('abad2872c4f519d6a502923c0c3c43adc9cec13770d7bc7bd7d7c34b4095daca', 3135324),
@@ -1042,7 +1058,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       revision_file=None, revision_digest=None, require_revision=False,
                       graphic_file=None, graphic_digest=None, require_graphic=False,
                       enrollment_file=None, enrollment_digest=None, require_enrollment=False,
-                      numbers_new_file=None, numbers_new_digest=None, require_numbers_new=False):
+                      numbers_new_file=None, numbers_new_digest=None, require_numbers_new=False,
+                      numbers_home_file=None, numbers_home_digest=None, require_numbers_home=False):
+    if require_numbers_home:
+        require_numbers_new = True
     if require_numbers_new:
         require_enrollment = True
     if require_enrollment:
@@ -1226,6 +1245,31 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = NUMBERS_NEW_CANDIDATE
         source_digest = NUMBERS_NEW_SOURCE_DIGEST
         purpose = 'numbers-new-revision-preview'
+    if require_numbers_home:
+        if (numbers_new_digest != NUMBERS_HOME_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'numbers-new-revision-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-article-local'
+                or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != NUMBERS_NEW_CANDIDATE
+                or record['head_commit'] != NUMBERS_HOME_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != NUMBERS_NEW_SOURCE_DIGEST):
+            raise ValueError('historical Numbers new revision record provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, NUMBERS_HOME_OLD_HEAD)}
+        if len(historical_paths) != 52:
+            raise ValueError('historical Numbers new revision inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', NUMBERS_HOME_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(NUMBERS_HOME_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Numbers new revision blob mismatch')
+        for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (GRAPHIC_CSS, '.kids-home-box', False), (NUMBERS_CSS, '.numbers-article', False), (ENROLLMENT_CSS, '.enrollment-article', False)):
+            problem = scoped_css_problem(blob(NUMBERS_HOME_OLD_HEAD, name).decode('utf-8'), scope, prefix=prefix)
+            if problem:
+                raise ValueError(f'{name}: historical Numbers new revision scope: {problem}')
+        if zip_video_problem(blob(NUMBERS_HOME_OLD_HEAD, NUMBERS_PAGE).decode('utf-8')):
+            raise ValueError('historical Numbers new revision video mismatch')
+        record = numbers_record(numbers_home_file, numbers_home_digest)
+        current_candidate = NUMBERS_HOME_CANDIDATE
+        source_digest = NUMBERS_HOME_SOURCE_DIGEST
+        purpose = 'numbers-home-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
@@ -1330,17 +1374,29 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             raise ValueError('only checker and Enrollment tests may change after candidate')
     if require_numbers_new:
         if (git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_CANDIDATE).split() != [NUMBERS_NEW_CANDIDATE, NUMBERS_NEW_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], NUMBERS_NEW_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', NUMBERS_HOME_OLD_HEAD if require_numbers_home else 'HEAD').split() != [NUMBERS_HOME_OLD_HEAD if require_numbers_home else record['head_commit'], NUMBERS_NEW_CANDIDATE]):
             raise ValueError('Numbers new revision candidate and checker must have exact sole parents')
         revised = entries(NUMBERS_NEW_OLD_HEAD, NUMBERS_NEW_CANDIDATE)
         if len(revised) != 5 or set(revised) != NUMBERS_NEW_ENTRIES:
             raise ValueError('Numbers new revision candidate must contain exactly five approved paths')
-        later = entries(NUMBERS_NEW_CANDIDATE, 'HEAD')
+        later = entries(NUMBERS_NEW_CANDIDATE, NUMBERS_HOME_OLD_HEAD if require_numbers_home else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_NEW_TEST)}:
             raise ValueError('only checker and Numbers new revision tests may change after candidate')
+    if require_numbers_home:
+        if (git('rev-list', '--parents', '-n', '1', NUMBERS_HOME_CANDIDATE).split() != [NUMBERS_HOME_CANDIDATE, NUMBERS_HOME_OLD_HEAD]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], NUMBERS_HOME_CANDIDATE]):
+            raise ValueError('Numbers home candidate and checker must have exact sole parents')
+        revised = entries(NUMBERS_HOME_OLD_HEAD, NUMBERS_HOME_CANDIDATE)
+        if len(revised) != 5 or set(revised) != NUMBERS_HOME_ENTRIES:
+            raise ValueError('Numbers home candidate must contain exactly five approved paths')
+        later = entries(NUMBERS_HOME_CANDIDATE, 'HEAD')
+        if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_HOME_TEST)}:
+            raise ValueError('only checker and Numbers home tests may change after candidate')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
-    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
-    if require_numbers_new and len(expected_paths) != 52:
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
+    if require_numbers_home and len(expected_paths) != 55:
+        raise ValueError('Numbers home full inventory must contain exactly 55 paths')
+    if require_numbers_new and not require_numbers_home and len(expected_paths) != 52:
         raise ValueError('Numbers new revision full inventory must contain exactly 52 paths')
     if require_enrollment and not require_numbers_new and len(expected_paths) != 49:
         raise ValueError('Enrollment full inventory must contain exactly 49 paths')
@@ -1376,7 +1432,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
         video_digests = {p: item[0] for p, item in NUMBERS_NEW_VIDEOS.items()} if require_numbers_new else ZIP_VIDEOS
@@ -1389,9 +1445,34 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             raise ValueError(f'{NUMBERS_PAGE}: {problem}')
     if require_numbers_new:
         for name, (expected_digest, size) in {**NUMBERS_NEW_VIDEOS, **NUMBERS_NEW_PDFS}.items():
+            if require_numbers_home and name == NUMBERS_HOME_MOLLY:
+                expected_digest, size = NUMBERS_HOME_ASSETS[NUMBERS_HOME_MOLLY]
             data = blob('HEAD', name)
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact Numbers new revision asset size or digest mismatch')
+    if require_numbers_home:
+        for name, (expected_digest, size) in NUMBERS_HOME_ASSETS.items():
+            data = blob('HEAD', name)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
+                raise ValueError(f'{name}: exact Numbers home asset size or digest mismatch')
+        problem = scoped_css_problem((ROOT / NUMBERS_HOME_CSS).read_text(encoding='utf-8'), '.hb598', prefix=True)
+        if problem:
+            raise ValueError(f'{NUMBERS_HOME_CSS}: {problem}')
+        old_home = blob(NUMBERS_HOME_OLD_HEAD, NUMBERS_HOME_TEMPLATE)
+        start = b'<section class="cx-section cx-section--cream" aria-labelledby="featured-analysis-title">'
+        end = b'</section>\n\n<section class="cx-section cx-section--navy cx-grid-bg"'
+        replacement = b'</section>{% else %}{% include home-598.html %}{% endif %}\n\n<section class="cx-section cx-section--navy cx-grid-bg"'
+        if (old_home.count(start) != 1 or not old_home.count(end)
+                or old_home.replace(start, b'{% if es %}' + start, 1).replace(end, replacement, 1) != blob('HEAD', NUMBERS_HOME_TEMPLATE)):
+            raise ValueError('Numbers home must retain the Spanish box and add the English-only box after Kids')
+        home_refs, css_refs = set(), set()
+        for name in git('ls-files', '-z').split('\0'):
+            if name.endswith(('.html', '.md', '.liquid', '.markdown')):
+                text = (ROOT / name).read_text(encoding='utf-8')
+                if 'include home-598.html' in text: home_refs.add(name)
+                if 'home-598.css' in text: css_refs.add(name)
+        if home_refs != {NUMBERS_HOME_TEMPLATE} or css_refs != {NUMBERS_HOME_INCLUDE}:
+            raise ValueError('Numbers home include or stylesheet used outside the approved home box')
     if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
         raise ValueError('Kids PDF digest mismatch')
     for name in (NUMBERS_CARD, LETTER_DATES_SCRIPT, NUMBERS_TEST, LETTER_DATES_TEST):
@@ -2374,6 +2455,8 @@ def main():
     ap.add_argument("--enrollment-preview-review-sha256", help="independently reviewed SHA-256 of the Enrollment record")
     ap.add_argument("--numbers-new-revision-preview-approval-file", help="private exact Numbers new revision preview record")
     ap.add_argument("--numbers-new-revision-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers new revision record")
+    ap.add_argument("--numbers-home-preview-approval-file", help="private exact Numbers home preview record")
+    ap.add_argument("--numbers-home-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers home record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2396,6 +2479,7 @@ def main():
     graphic_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', GRAPHIC_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     enrollment_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers_new_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_NEW_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    numbers_home_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_HOME_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
@@ -2403,8 +2487,9 @@ def main():
     graphic_preview = False
     enrollment_preview = False
     numbers_new_preview = False
+    numbers_home_preview = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
@@ -2419,13 +2504,16 @@ def main():
                 args.enrollment_preview_approval_file, args.enrollment_preview_review_sha256,
                 enrollment_candidate or bool(args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256),
                 args.numbers_new_revision_preview_approval_file, args.numbers_new_revision_preview_review_sha256,
-                numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256))
+                numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256),
+                args.numbers_home_preview_approval_file, args.numbers_home_preview_review_sha256,
+                numbers_home_candidate or bool(args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
             graphic_preview = graphic_candidate or bool(args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256)
             enrollment_preview = enrollment_candidate or bool(args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256)
             numbers_new_preview = numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256)
+            numbers_home_preview = numbers_home_candidate or bool(args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2453,6 +2541,8 @@ def main():
         warnings.append("Numbers ZIP preview: both clips have missing caption tracks; source claims require verification. No publication is authorized.")
     if enrollment_preview:
         warnings.append("Enrollment preview: figures and claims remain unverified; there is no Spanish counterpart. No vote or publication is authorized.")
+    if numbers_home_preview:
+        warnings.append("Numbers home box is English-only; claims require verification and the board-writing CTA points to the live site. No publication is authorized.")
     candidate_in_head = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                                         LETTER_DATES_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     if candidate_in_head and not letter_dates:
@@ -2588,6 +2678,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if numbers_home_preview and status == 'A' and path in {NUMBERS_HOME_CSS, NUMBERS_HOME_TEST}:
+            changes.append(f"Exact Numbers home preview asset {verb}: {path}")
+            continue
         if numbers_new_preview and status == 'A' and path == NUMBERS_NEW_TEST:
             changes.append(f"Scoped Numbers new revision preview tests {verb}: {path}")
             continue
