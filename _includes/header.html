@@ -30,6 +30,7 @@
     <a class="cx-brand" href="{{ t.urls.home | relative_url }}"{% if page.is_home %} aria-current="page"{% endif %}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" fill="currentColor"/></svg><span>For a Brighter Evanston</span>
     </a>
+    {%- capture header_nav -%}
     <nav class="cx-nav" aria-label="{{ t.nav.label }}">
       <ul class="cx-nav__list">
         <li class="cx-nav__facts"><details class="cx-nav__dropdown">
@@ -52,5 +53,11 @@
       <a class="cx-nav__lang" href="{{ page.alt_url | relative_url }}" hreflang="{{ other }}" lang="{{ other }}">{% if page.lang == 'es' %}English{% else %}Español{% endif %}</a>
       {%- endif %}
     </nav>
+    {%- endcapture -%}
+    <div class="cx-nav-desktop">{{ header_nav }}</div>
+    <details class="cx-mobile-menu">
+      <summary>{% if page.lang == 'es' %}Menú{% else %}Menu{% endif %}</summary>
+      {{ header_nav }}
+    </details>
   </div>
 </header>
