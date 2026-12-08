@@ -3,7 +3,7 @@
   the Hearings pages. Hide it everywhere with `show: false` in _data/event.yml.
 {%- endcomment -%}
 {%- assign ev = site.data.event -%}
-{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' -%}
+{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' and page.url != '/articles/numbers-that-arent-real/' -%}
 <aside class="cx-alert" aria-label="{% if page.lang == 'es' %}Aviso{% else %}Alert{% endif %}">
   <div class="cx-alert__inner">
     {%- if page.lang == 'es' %}
