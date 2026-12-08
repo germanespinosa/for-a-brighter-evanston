@@ -922,6 +922,20 @@ REMOVAL_TEST = 'scripts/tests/test_kids_home_removal_preview.py'
 REMOVAL_HOME_DIGEST = '68d938c20ccdf0b3d1da5b0a082ff5f65f52a5fab0e9be8567fa06a942e92098'
 REMOVAL_ARTICLE_DIGEST = 'bfeeb94087f6af8f41246f63392ea4d51c8e9c18b0946313fb0837ed2c67a42b'
 REMOVAL_HERO_ARTICLE_DIGEST = '19240f00a14e1c1d3136bfcba6f54e8f2a93bf8cd6318f85cdb00c87c271a086'
+MOBILE_OLD_HEAD = '4656a7b1bca2c911a3c39ea0d20606cb67b95397'
+MOBILE_CANDIDATE = 'cdba7ab2e1971f7dcee277e8478ffdae4a1b6a94'
+MOBILE_LIVE_BASE = '962ed1643351111a3584aeaaa59682d0ec477204'
+MOBILE_OLD_DIGEST = '4db2d10928e0e6aee51fd23fd7d2f4686c8f1294a03f1409c74327ea8e1e9ed3'
+MOBILE_SOURCE_DIGEST = '214183102da7feebd51c073cec015efcff0b340387d11e5cca3424e79596ded9'
+MOBILE_TEST = 'scripts/tests/test_mobile_preview.py'
+MOBILE_VIDEO = 'assets/video/numbers/Clip_Callahan_Its_a_Tool.mp4'
+MOBILE_ASSETS = {
+    '_includes/header.html': ('cab96041ffeabe7273365364c769d6a2ad12d7e235af9defe3940cd62bb1bda6', 4813),
+    'articles/numbers-that-arent-real/index.html': ('c22f3b01d778d72c1bda37bcbbff278d31bc9e66800a483343d34bc29d1fb832', 42880),
+    'assets/css/campaign.css': ('805acc00639cc39c51c78f71592ef12b48db36cdbee136b37c023ed67a0445a3', 24247),
+    'assets/css/numbers-that-arent-real.css': ('c8d6b2a550ffdf6a8aa8b2f05ccc246cf14749754e54c58223d269da3970368e', 29521),
+    MOBILE_VIDEO: ('fe7bf3eff08bc2a59d324abbaa8aa49d9cfdd1ad4944d7bfc03a9d191bb8528a', 2691481),
+}
 NUMBERS_HOME_INCLUDE = '_includes/home-598.html'
 NUMBERS_HOME_TEMPLATE = '_includes/pages/home.html'
 NUMBERS_HOME_CSS = 'assets/css/home-598.css'
@@ -1070,7 +1084,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       enrollment_file=None, enrollment_digest=None, require_enrollment=False,
                       numbers_new_file=None, numbers_new_digest=None, require_numbers_new=False,
                       numbers_home_file=None, numbers_home_digest=None, require_numbers_home=False,
-                      removal_file=None, removal_digest=None, require_removal=False):
+                      removal_file=None, removal_digest=None, require_removal=False,
+                      mobile_file=None, mobile_digest=None, require_mobile=False):
+    if require_mobile:
+        require_removal = True
     if require_removal:
         require_numbers_home = True
     if require_numbers_home:
@@ -1306,20 +1323,43 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = REMOVAL_CANDIDATE
         source_digest = REMOVAL_SOURCE_DIGEST
         purpose = 'kids-home-removal-preview'
+    if require_mobile:
+        if (removal_digest != MOBILE_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'kids-home-removal-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/.hermes/profiles/fabian/cache/scratch/kids-removal-hero-checker-uCtpVe/repo'
+                or record['base_commit'] != REMOVAL_LIVE_BASE or record['candidate_commit'] != REMOVAL_CANDIDATE
+                or record['head_commit'] != MOBILE_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != REMOVAL_SOURCE_DIGEST):
+            raise ValueError('historical Kids removal provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, MOBILE_OLD_HEAD)}
+        if len(historical_paths) != 56:
+            raise ValueError('historical Kids removal inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', MOBILE_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(MOBILE_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Kids removal blob mismatch')
+        previous_source = record['source']
+        record = numbers_record(mobile_file, mobile_digest)
+        additions = {'mobile_request', 'mobile_approval', 'mobile_sync_question', 'mobile_sync_approval'}
+        if not isinstance(record, dict) or not isinstance(record.get('source'), dict) or {k: v for k, v in record['source'].items() if k not in additions} != previous_source or not additions <= set(record['source']):
+            raise ValueError('mobile source must extend the prior provenance')
+        current_candidate = MOBILE_CANDIDATE
+        source_digest = MOBILE_SOURCE_DIGEST
+        purpose = 'mobile-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != source_digest
             or record['checkout'] != str(ROOT.resolve())
-            or record['base_commit'] != (REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
+            or record['base_commit'] != (MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
-            or base != 'origin/main' or git('branch', '--show-current').strip() != 'sandbox/kids-preview-staging'):
+            or base != 'origin/main' or git('branch', '--show-current').strip() != ('preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
     if require_revision and (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']):
         raise ValueError('origin fetch or push URL mismatch')
     if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Kids origin or base mismatch')
     for earlier, later in ((LETTER_DATES_HOSTED, LETTER_DATES_BASE), (LETTER_DATES_CANDIDATE, NUMBERS_OLD_HEAD),
@@ -1431,7 +1471,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_removal:
         if (git('rev-list', '--parents', '-n', '1', REMOVAL_CONTENT_BASE).split() != [REMOVAL_CONTENT_BASE, REMOVAL_OLD_HEAD]
                 or git('rev-list', '--parents', '-n', '1', REMOVAL_CANDIDATE).split() != [REMOVAL_CANDIDATE, REMOVAL_CONTENT_BASE]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], REMOVAL_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', MOBILE_OLD_HEAD if require_mobile else 'HEAD').split() != [MOBILE_OLD_HEAD if require_mobile else record['head_commit'], REMOVAL_CANDIDATE]):
             raise ValueError('Kids home removal candidate and checker must have exact sole parents')
         revised = entries(REMOVAL_OLD_HEAD, REMOVAL_CONTENT_BASE)
         if len(revised) != 2 or set(revised) != {('M', NUMBERS_HOME_TEMPLATE), ('M', NUMBERS_PAGE)}:
@@ -1471,12 +1511,36 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                 or b'<div class="kids-home-box" id="kids-home-box">' not in b''.join(old_home[changes[1][1]:changes[1][2]])
                 or b'kids-home-box' in new_home):
             raise ValueError('Home template must remove only the Kids feature and its stylesheet link')
-        later = entries(REMOVAL_CANDIDATE, 'HEAD')
+        later = entries(REMOVAL_CANDIDATE, MOBILE_OLD_HEAD if require_mobile else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REMOVAL_TEST)}:
             raise ValueError('only checker and Kids home removal tests may change after candidate')
+    if require_mobile:
+        if (git('rev-list', '--parents', '-n', '1', MOBILE_CANDIDATE).split() != [MOBILE_CANDIDATE, MOBILE_OLD_HEAD]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], MOBILE_CANDIDATE]):
+            raise ValueError('mobile candidate and checker must have exact sole parents')
+        if set(entries(MOBILE_OLD_HEAD, MOBILE_CANDIDATE)) != {('M', p) for p in MOBILE_ASSETS} or len(entries(MOBILE_OLD_HEAD, MOBILE_CANDIDATE)) != 5:
+            raise ValueError('mobile candidate must change exactly the five approved files')
+        if set(entries(MOBILE_CANDIDATE, 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', MOBILE_TEST)} or len(entries(MOBILE_CANDIDATE, 'HEAD')) != 2:
+            raise ValueError('only checker and mobile tests may change after the mobile candidate')
+        for name, (digest, size) in MOBILE_ASSETS.items():
+            data = blob(MOBILE_CANDIDATE, name)
+            if not git('ls-tree', MOBILE_CANDIDATE, '--', name).startswith('100644 ') or len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f'{name}: exact approved mobile bytes or mode mismatch')
+        def separate(data):
+            if not data.startswith(b'---\n') or b'\n---\n' not in data[4:]:
+                raise ValueError('Numbers article front matter missing')
+            end = data.index(b'\n---\n', 4) + 5
+            return data[:end], data[end:]
+        mobile_fm, mobile_body = separate(blob(MOBILE_CANDIDATE, NUMBERS_PAGE))
+        if (mobile_fm != separate(blob(MOBILE_OLD_HEAD, NUMBERS_PAGE))[0]
+                or mobile_body != separate(blob(MOBILE_LIVE_BASE, NUMBERS_PAGE))[1]
+                or blob(MOBILE_CANDIDATE, MOBILE_VIDEO) != blob(MOBILE_LIVE_BASE, MOBILE_VIDEO)):
+            raise ValueError('mobile article body/video must match current live and retain preview metadata')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
-    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REMOVAL_CANDIDATE if require_removal else NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REMOVAL_TEST} if require_removal else {NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
-    if require_removal and len(expected_paths) != 56:
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, MOBILE_CANDIDATE if require_mobile else REMOVAL_CANDIDATE if require_removal else NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({MOBILE_TEST} if require_mobile else {REMOVAL_TEST} if require_removal else {NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
+    if require_mobile and len(expected_paths) != 57:
+        raise ValueError('mobile full inventory must contain exactly 57 paths')
+    if require_removal and not require_mobile and len(expected_paths) != 56:
         raise ValueError('Kids home removal full inventory must contain exactly 56 paths')
     if require_numbers_home and not require_removal and len(expected_paths) != 55:
         raise ValueError('Numbers home full inventory must contain exactly 55 paths')
@@ -1516,10 +1580,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
         video_digests = {p: item[0] for p, item in NUMBERS_NEW_VIDEOS.items()} if require_numbers_new else ZIP_VIDEOS
+        if require_mobile:
+            video_digests[MOBILE_VIDEO] = MOBILE_ASSETS[MOBILE_VIDEO][0]
         for name, media_digest in {**video_digests, **ZIP_POSTERS}.items():
             target = ROOT / name
             if target.stat().st_size > MEDIA_MAX_BYTES or hashlib.sha256(blob('HEAD', name)).hexdigest() != media_digest:
@@ -1529,6 +1595,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             raise ValueError(f'{NUMBERS_PAGE}: {problem}')
     if require_numbers_new:
         for name, (expected_digest, size) in {**NUMBERS_NEW_VIDEOS, **NUMBERS_NEW_PDFS}.items():
+            if require_mobile and name == MOBILE_VIDEO:
+                expected_digest, size = MOBILE_ASSETS[MOBILE_VIDEO]
             if require_numbers_home and name == NUMBERS_HOME_MOLLY:
                 expected_digest, size = NUMBERS_HOME_ASSETS[NUMBERS_HOME_MOLLY]
             data = blob('HEAD', name)
@@ -2543,6 +2611,8 @@ def main():
     ap.add_argument("--numbers-home-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers home record")
     ap.add_argument("--kids-home-removal-preview-approval-file", help="private exact Kids home removal preview record")
     ap.add_argument("--kids-home-removal-preview-review-sha256", help="independently reviewed SHA-256 of the removal record")
+    ap.add_argument("--mobile-preview-approval-file", help="private exact mobile preview record")
+    ap.add_argument("--mobile-preview-review-sha256", help="independently reviewed SHA-256 of the mobile preview record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2567,6 +2637,7 @@ def main():
     numbers_new_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_NEW_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers_home_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_HOME_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     removal_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', REMOVAL_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    mobile_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', MOBILE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
@@ -2576,8 +2647,9 @@ def main():
     numbers_new_preview = False
     numbers_home_preview = False
     removal_preview = False
+    mobile_preview = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
+        if mobile_candidate or args.mobile_preview_approval_file or args.mobile_preview_review_sha256 or kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
@@ -2596,7 +2668,9 @@ def main():
                 args.numbers_home_preview_approval_file, args.numbers_home_preview_review_sha256,
                 numbers_home_candidate or bool(args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256),
                 args.kids_home_removal_preview_approval_file, args.kids_home_removal_preview_review_sha256,
-                removal_candidate or bool(args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256))
+                removal_candidate or bool(args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256),
+                args.mobile_preview_approval_file, args.mobile_preview_review_sha256,
+                mobile_candidate or bool(args.mobile_preview_approval_file or args.mobile_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -2605,6 +2679,7 @@ def main():
             numbers_new_preview = numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256)
             numbers_home_preview = numbers_home_candidate or bool(args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256)
             removal_preview = removal_candidate or bool(args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256)
+            mobile_preview = mobile_candidate or bool(args.mobile_preview_approval_file or args.mobile_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2774,6 +2849,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if mobile_preview and status == 'A' and path == MOBILE_TEST:
+            changes.append(f"Scoped mobile preview tests {verb}: {path}")
+            continue
         if removal_preview and status == 'A' and path == REMOVAL_TEST:
             changes.append(f"Scoped Kids home removal preview tests {verb}: {path}")
             continue
