@@ -892,6 +892,23 @@ REVISION_OLD_DIGEST = '9f0b37464686f19130edbf763f0719fce2481ce34e82bf408e8d5f0ec
 REVISION_SOURCE_DIGEST = '89681eed5c295d9339ee642c197254d46c44a705f0376cadb50d8b448c0c1ab2'
 REVISION_ARTICLE_DIGEST = '203aae8d246bb011577954ba962bb319c2b23cd91f827cd0afaebe34065d074f'
 REVISION_TEST = 'scripts/tests/test_numbers_revision_preview.py'
+GRAPHIC_OLD_HEAD = '483f408546bfbc7c060ee18047919f2a9cb506d4'
+GRAPHIC_CANDIDATE = '3eabb2c52ac67c10c8cef8c970de7e6ff1e2176b'
+GRAPHIC_OLD_DIGEST = '35d08e1b2083d1439df62dc9a89bda448227cbdc64e9446045d4d657535071a0'
+GRAPHIC_SOURCE_DIGEST = '6052507216c0fef4e7694fef806612ab0a704d8b508f1a3589f266ad63d6955f'
+GRAPHIC_TEST = 'scripts/tests/test_kids_graphic_preview.py'
+GRAPHIC_SCRIPT = 'assets/js/kids-overlooked-graphic.js'
+GRAPHIC_SCRIPT_DIGEST = '35f37a7d1692cd9174be98cbb5d8a4433bb469fdb78ae2c6d1a67ac1394ea417'
+GRAPHIC_CSS = 'assets/css/kids-home-box.css'
+GRAPHIC_HOMES = {'index.html', 'es/index.html'}
+GRAPHIC_VIDEOS = {
+    'assets/img/kids-overlooked/FABE_Overlooked_Reel_Dewey_TWI_Spicuzza.mp4': ('96f15617d78332d5b777b8acfe0a247f1d412f9c1781609e2bdfe78cc3a6d108', 4776750, 'poster-975b3ce6b8a4.jpg'),
+    'assets/img/kids-overlooked/FABE_Overlooked_Reel_Lincolnwood_Mitchell.mp4': ('be1a4387593d308b1900a6745e6fe525f9fdc3b5116deb3bd85a5b02b07ef759', 6839160, 'poster-c7bb8d83632a.jpg'),
+    'assets/img/kids-overlooked/FABE_Overlooked_Reel_Lincolnwood_Wildman.mp4': ('7ea491fd6c6a146c85ad5926c5c99ed5ec7410b6cbe6f20e248a65be7474ce89', 5885921, 'poster-fce240c2029d.jpg'),
+}
+GRAPHIC_ENTRIES = {('M', '_includes/pages/home.html'), ('M', KIDS_CSS),
+                   *{('M', p) for p in KIDS_PAGES | GRAPHIC_HOMES},
+                   ('A', GRAPHIC_CSS), ('A', GRAPHIC_SCRIPT), *{('A', p) for p in GRAPHIC_VIDEOS}}
 REVISION_ALERT = '_includes/alert-bar.html'
 REVISION_ALERT_BEFORE = b"{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' -%}"
 REVISION_ALERT_AFTER = b"{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' and page.url != '/articles/numbers-that-arent-real/' -%}"
@@ -965,10 +982,34 @@ def zip_video_problem(text):
     return None
 
 
+def graphic_video_problem(text):
+    class Check(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.found = []; self.problem = None
+        def handle_starttag(self, tag, attrs):
+            if tag in {'script', 'iframe', 'track', 'source'}:
+                self.problem = 'unapproved script, iframe, track or source in Kids article'
+            if tag == 'video':
+                values = dict(attrs)
+                if (len(values) != len(attrs) or set(values) != {'controls', 'preload', 'poster', 'src', 'aria-labelledby'}
+                        or values.get('controls') is not None or values.get('preload') != 'none'):
+                    self.problem = 'Kids videos require exact native controls and preload none'
+                self.found.append((values.get('src'), values.get('poster'), values.get('aria-labelledby')))
+    parser = Check(); parser.feed(text); parser.close()
+    expected = []
+    for name, ident in zip(reversed(list(GRAPHIC_VIDEOS)), ('kids-video-1', 'kids-video-2', 'kids-video-3')):
+        poster = 'assets/img/kids-overlooked/' + GRAPHIC_VIDEOS[name][2]
+        expected.append(("{{ '/" + name + "' | relative_url }}", "{{ '/" + poster + "' | relative_url }}", ident))
+    return parser.problem or (None if parser.found == expected else 'Kids video sources or posters differ from approved pairs')
+
+
 def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, old_digest, base, sandbox_url,
                       headline_file=None, headline_digest=None, require_headline=False,
                       zip_file=None, zip_digest=None, require_zip=False,
-                      revision_file=None, revision_digest=None, require_revision=False):
+                      revision_file=None, revision_digest=None, require_revision=False,
+                      graphic_file=None, graphic_digest=None, require_graphic=False):
+    if require_graphic:
+        require_headline = require_zip = require_revision = True
     old = numbers_record(old_file, old_digest)
     numbers = numbers_record(numbers_file, numbers_digest)
     record = numbers_record(filename, digest)
@@ -1073,6 +1114,31 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = REVISION_CANDIDATE
         source_digest = REVISION_SOURCE_DIGEST
         purpose = 'numbers-revision-preview'
+    if require_graphic:
+        if (revision_digest != GRAPHIC_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'numbers-revision-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-article-local'
+                or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != REVISION_CANDIDATE
+                or record['head_commit'] != GRAPHIC_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != REVISION_SOURCE_DIGEST):
+            raise ValueError('historical Numbers revision record provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, GRAPHIC_OLD_HEAD)}
+        if len(historical_paths) != 35:
+            raise ValueError('historical Numbers revision inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', GRAPHIC_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(GRAPHIC_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Numbers revision blob mismatch')
+        for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
+            problem = scoped_css_problem(blob(GRAPHIC_OLD_HEAD, name).decode('utf-8'), scope, prefix=prefix)
+            if problem:
+                raise ValueError(f'{name}: historical Numbers revision scope: {problem}')
+        if zip_video_problem(blob(GRAPHIC_OLD_HEAD, NUMBERS_PAGE).decode('utf-8')):
+            raise ValueError('historical Numbers video elements mismatch')
+        record = numbers_record(graphic_file, graphic_digest)
+        current_candidate = GRAPHIC_CANDIDATE
+        source_digest = GRAPHIC_SOURCE_DIGEST
+        purpose = 'kids-graphic-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
@@ -1137,7 +1203,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_revision:
         if (git('rev-parse', REVISION_ALERT_HEAD + '^').strip() != REVISION_OLD_HEAD
                 or git('rev-parse', REVISION_CANDIDATE + '^').strip() != REVISION_ALERT_HEAD
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], REVISION_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', GRAPHIC_OLD_HEAD if require_graphic else 'HEAD').split() != [GRAPHIC_OLD_HEAD if require_graphic else record['head_commit'], REVISION_CANDIDATE]):
             raise ValueError('revision chain must use exact direct parents')
         if entries(REVISION_OLD_HEAD, REVISION_ALERT_HEAD) != [('M', REVISION_ALERT)]:
             raise ValueError('alert commit must change exactly the approved template')
@@ -1152,12 +1218,24 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         if (hashlib.sha256(after).hexdigest() != REVISION_ARTICLE_DIGEST or len(changes) != 5
                 or any(tag != 'replace' or a2 - a1 != 1 or b2 - b1 != 1 for tag, a1, a2, b1, b2 in changes)):
             raise ValueError('Numbers revision must be the exact five approved line substitutions')
-        later = entries(REVISION_CANDIDATE, 'HEAD')
+        later = entries(REVISION_CANDIDATE, GRAPHIC_OLD_HEAD if require_graphic else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REVISION_TEST)}:
             raise ValueError('only checker and revision tests may change after revision candidate')
+    if require_graphic:
+        if (git('rev-list', '--parents', '-n', '1', GRAPHIC_CANDIDATE).split() != [GRAPHIC_CANDIDATE, GRAPHIC_OLD_HEAD]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], GRAPHIC_CANDIDATE]):
+            raise ValueError('Kids graphic candidate and checker must have exact sole parents')
+        revised = entries(GRAPHIC_OLD_HEAD, GRAPHIC_CANDIDATE)
+        if len(revised) != 11 or set(revised) != GRAPHIC_ENTRIES:
+            raise ValueError('Kids graphic candidate must contain exactly the 11 approved paths')
+        later = entries(GRAPHIC_CANDIDATE, 'HEAD')
+        if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', GRAPHIC_TEST)}:
+            raise ValueError('only checker and Kids graphic tests may change after graphic candidate')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
-    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
-    if require_revision and len(expected_paths) != 35:
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
+    if require_graphic and len(expected_paths) != 43:
+        raise ValueError('Kids graphic full inventory must contain exactly 43 paths')
+    if require_revision and not require_graphic and len(expected_paths) != 35:
         raise ValueError('revision full inventory must contain exactly 35 paths')
     if len(all_changes) != len(expected_paths) or {p for _, p in all_changes} != expected_paths or any(s not in {'A', 'M'} for s, _ in all_changes):
         raise ValueError('full changed inventory mismatch')
@@ -1187,7 +1265,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
         for name, media_digest in {**ZIP_VIDEOS, **ZIP_POSTERS}.items():
@@ -1214,6 +1292,43 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                 uses.add(name)
     if uses != KIDS_PAGES:
         raise ValueError('Kids CSS must load on exactly the two approved pages')
+    if require_graphic:
+        for name, (expected_digest, size, _) in GRAPHIC_VIDEOS.items():
+            data = blob('HEAD', name)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
+                raise ValueError(f'{name}: exact approved video size or digest mismatch')
+        data = blob('HEAD', GRAPHIC_SCRIPT)
+        if len(data) != 4195 or hashlib.sha256(data).hexdigest() != GRAPHIC_SCRIPT_DIGEST:
+            raise ValueError('Kids graphic script digest or size mismatch')
+        if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b', data.decode('utf-8')):
+            raise ValueError('Kids graphic script contains unapproved network or dynamic execution')
+        problem = scoped_css_problem((ROOT / GRAPHIC_CSS).read_text(encoding='utf-8'), '.kids-home-box')
+        if problem:
+            raise ValueError(f'{GRAPHIC_CSS}: {problem}')
+        for page in KIDS_PAGES:
+            problem = graphic_video_problem((ROOT / page).read_text(encoding='utf-8'))
+            if problem:
+                raise ValueError(f'{page}: {problem}')
+        script_uses, home_includes, css_uses = set(), set(), set()
+        for name in git('ls-files', '-z').split('\0'):
+            if not name.endswith(('.html', '.md', '.liquid', '.markdown')):
+                continue
+            text = (ROOT / name).read_text(encoding='utf-8')
+            if 'kids-overlooked-graphic.js' in text:
+                script_uses.add(name)
+                fm = parse_front_matter(split_front_matter(text)[0])
+                expected = ['home.js', 'hero-slideshow.js', 'pledge.js', 'kids-overlooked-graphic.js'] if name in GRAPHIC_HOMES else ['kids-overlooked-graphic.js']
+                if text.count('kids-overlooked-graphic.js') != 1 or fm.get('scripts') != expected:
+                    raise ValueError(f'{name}: Kids graphic script settings differ')
+            if 'include pages/home.html' in text:
+                home_includes.add(name)
+            if 'kids-home-box.css' in text:
+                css_uses.add(name)
+        if script_uses != KIDS_PAGES | GRAPHIC_HOMES or home_includes != GRAPHIC_HOMES or css_uses != {'_includes/pages/home.html'}:
+            raise ValueError('Kids graphic script or home-box stylesheet loads outside the four approved routes')
+        link = '<link rel="stylesheet" href="{{ \'/assets/css/kids-home-box.css\' | relative_url }}">'
+        if (ROOT / '_includes/pages/home.html').read_text(encoding='utf-8').count(link) != 1:
+            raise ValueError('Kids home-box stylesheet link differs from the exact approved link')
     return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
 
 
@@ -2106,6 +2221,8 @@ def main():
     ap.add_argument("--numbers-zip-preview-review-sha256", help="independently reviewed SHA-256 of the ZIP record")
     ap.add_argument("--numbers-revision-preview-approval-file", help="private exact Numbers revision preview record")
     ap.add_argument("--numbers-revision-preview-review-sha256", help="independently reviewed SHA-256 of the revision record")
+    ap.add_argument("--kids-graphic-preview-approval-file", help="private exact Kids graphic preview record")
+    ap.add_argument("--kids-graphic-preview-review-sha256", help="independently reviewed SHA-256 of the graphic record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2125,12 +2242,14 @@ def main():
     headline_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', HEADLINE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     zip_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ZIP_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     revision_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', REVISION_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    graphic_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', GRAPHIC_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
     revision_preview = False
+    graphic_preview = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
@@ -2139,10 +2258,13 @@ def main():
                 args.numbers_zip_preview_approval_file, args.numbers_zip_preview_review_sha256,
                 zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256),
                 args.numbers_revision_preview_approval_file, args.numbers_revision_preview_review_sha256,
-                revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256))
+                revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256),
+                args.kids_graphic_preview_approval_file, args.kids_graphic_preview_review_sha256,
+                graphic_candidate or bool(args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
+            graphic_preview = graphic_candidate or bool(args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2158,7 +2280,11 @@ def main():
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
         warnings.append("Numbers preview: six source-link placeholders remain; claims and figures require confirmation; the article is English-only. No publication is authorized.")
-        warnings.append("Kids preview: two Kids brief links are placeholders; three missing videos use posters; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
+        if graphic_preview:
+            warnings.append("Kids preview: two Kids brief links are placeholders; three videos have missing caption tracks; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
+            warnings.append("Kids preview: two exact approved videos exceed 5 MB; review playback and mobile data use. The exception does not apply to other media.")
+        else:
+            warnings.append("Kids preview: two Kids brief links are placeholders; three missing videos use posters; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
     if zip_preview:
         warnings.append("Numbers ZIP preview: both clips have missing caption tracks; source claims require verification. No publication is authorized.")
     candidate_in_head = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
@@ -2296,6 +2422,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if graphic_preview and status == 'A' and path in set(GRAPHIC_VIDEOS) | {GRAPHIC_SCRIPT, GRAPHIC_CSS, GRAPHIC_TEST}:
+            changes.append(f"Exact Kids graphic preview asset {verb}: {path}")
+            continue
         if zip_preview and path in ZIP_VIDEOS and status == 'A':
             changes.append(f"Exact Numbers ZIP preview video {verb}: {path}")
             continue
@@ -2507,12 +2636,18 @@ def main():
                         continue
                     if kids and path in KIDS_PAGES and k == 'css' and fm[k] == 'kids-overlooked.css':
                         continue
+                    if graphic_preview and path in KIDS_PAGES and k == 'scripts' and fm[k] == ['kids-overlooked-graphic.js']:
+                        continue
                     blocking.append(f"{label}: new pages can't set {k!r}; that changes how the site works.")
         base_text = git_show(args.base, path)
         if base_text is not None:
             base_fm = parse_front_matter(split_front_matter(base_text)[0])
             for k in ("css", "scripts", "nav", "is_home", "permalink", "lang"):
                 if base_fm.get(k) != fm.get(k):
+                    if (graphic_preview and path in GRAPHIC_HOMES and k == 'scripts'
+                            and isinstance(base_fm.get(k), list)
+                            and fm.get(k) == base_fm[k] + ['kids-overlooked-graphic.js']):
+                        continue
                     if (k == "scripts" and hero_assets and path in HERO_PAGES
                             and page_url(path, fm) == HERO_ROUTES[HERO_PAGES.index(path)]
                             and isinstance(base_fm.get(k), list)
