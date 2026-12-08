@@ -21,6 +21,7 @@ Exit code: 0 = no blocking problems, 1 = blocking problems, 2 = usage error.
 Uses only the Python standard library (PyYAML is used for YAML if present).
 """
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -35,6 +36,7 @@ import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -883,6 +885,16 @@ ZIP_CANDIDATE = '56b81dafabcff2bbb90975ab6919830e4e643668'
 ZIP_OLD_DIGEST = 'c5202d382f998836c2d00cfe8e0c36d306b9d2de15df3cef3662ad49f3c5bcfb'
 ZIP_SOURCE_DIGEST = '1548b1659c2789ebe2c96b6377168eda45ddf1c7e3104390e892307948d16183'
 ZIP_TEST = 'scripts/tests/test_numbers_zip_preview.py'
+REVISION_OLD_HEAD = '8a43b7d4688013684f17d045af85f9c472f9fb05'
+REVISION_ALERT_HEAD = '997b867fa8a00ecddac25745bc42eba014752916'
+REVISION_CANDIDATE = '4b6549d7d6e760508dc8a4de748d01921d6d07c8'
+REVISION_OLD_DIGEST = '9f0b37464686f19130edbf763f0719fce2481ce34e82bf408e8d5f0ec137f8f3'
+REVISION_SOURCE_DIGEST = '89681eed5c295d9339ee642c197254d46c44a705f0376cadb50d8b448c0c1ab2'
+REVISION_ARTICLE_DIGEST = '203aae8d246bb011577954ba962bb319c2b23cd91f827cd0afaebe34065d074f'
+REVISION_TEST = 'scripts/tests/test_numbers_revision_preview.py'
+REVISION_ALERT = '_includes/alert-bar.html'
+REVISION_ALERT_BEFORE = b"{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' -%}"
+REVISION_ALERT_AFTER = b"{%- if ev.show and page.url != '/hearings/' and page.url != '/es/audiencias/' and page.url != '/articles/numbers-that-arent-real/' -%}"
 ZIP_VIDEOS = {
     'assets/video/numbers/Clip_Callahan_Its_a_Tool.mp4': 'b605f791ad233f7ad05376d84e316eb7eb28a8bca9e8ee2207c885d043657757',
     'assets/video/numbers/Clip_StudioGC_10_Year_19_Million.mp4': 'ca8eaeb963e74062f4b621a076465657b9dc274c3b724b1aa32375d52ad7bcaa',
@@ -955,7 +967,8 @@ def zip_video_problem(text):
 
 def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, old_digest, base, sandbox_url,
                       headline_file=None, headline_digest=None, require_headline=False,
-                      zip_file=None, zip_digest=None, require_zip=False):
+                      zip_file=None, zip_digest=None, require_zip=False,
+                      revision_file=None, revision_digest=None, require_revision=False):
     old = numbers_record(old_file, old_digest)
     numbers = numbers_record(numbers_file, numbers_digest)
     record = numbers_record(filename, digest)
@@ -985,7 +998,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     current_candidate = KIDS_CANDIDATE
     source_digest = KIDS_SOURCE_DIGEST
     purpose = 'kids-combined-preview'
-    if require_headline or require_zip:
+    if require_headline or require_zip or require_revision:
         if (digest != HEADLINE_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
                 or type(record['version']) is not int or record['version'] != 1
                 or record['purpose'] != 'kids-combined-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
@@ -1008,7 +1021,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = HEADLINE_CANDIDATE
         source_digest = HEADLINE_SOURCE_DIGEST
         purpose = 'kids-headline-preview'
-    if require_zip:
+    if require_zip or require_revision:
         if (headline_digest != ZIP_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
                 or type(record['version']) is not int or record['version'] != 1
                 or record['purpose'] != 'kids-headline-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
@@ -1031,6 +1044,35 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = ZIP_CANDIDATE
         source_digest = ZIP_SOURCE_DIGEST
         purpose = 'numbers-zip-preview'
+    if require_revision:
+        if (zip_digest != REVISION_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'numbers-zip-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-article-local'
+                or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != ZIP_CANDIDATE
+                or record['head_commit'] != REVISION_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != ZIP_SOURCE_DIGEST):
+            raise ValueError('historical ZIP record provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, REVISION_OLD_HEAD)}
+        if len(historical_paths) != 33:
+            raise ValueError('historical ZIP inventory size mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', REVISION_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(REVISION_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical ZIP blob mismatch')
+        for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
+            problem = scoped_css_problem(blob(REVISION_OLD_HEAD, name).decode('utf-8'), scope, prefix=prefix)
+            if problem:
+                raise ValueError(f'{name}: historical ZIP scope: {problem}')
+        if zip_video_problem(blob(REVISION_OLD_HEAD, NUMBERS_PAGE).decode('utf-8')):
+            raise ValueError('historical ZIP video elements mismatch')
+        for name, expected in {**ZIP_VIDEOS, **ZIP_POSTERS}.items():
+            data = blob(REVISION_OLD_HEAD, name)
+            if len(data) > MEDIA_MAX_BYTES or hashlib.sha256(data).hexdigest() != expected:
+                raise ValueError(f'{name}: historical ZIP media mismatch')
+        record = numbers_record(revision_file, revision_digest)
+        current_candidate = REVISION_CANDIDATE
+        source_digest = REVISION_SOURCE_DIGEST
+        purpose = 'numbers-revision-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
@@ -1040,6 +1082,9 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
             or base != 'origin/main' or git('branch', '--show-current').strip() != 'sandbox/kids-preview-staging'):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
+    if require_revision and (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']):
+        raise ValueError('origin fetch or push URL mismatch')
     if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
             or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != LETTER_DATES_BASE
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
@@ -1061,12 +1106,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     candidate = entries(KIDS_OLD_HEAD, KIDS_CANDIDATE)
     if len(candidate) != len(KIDS_ENTRIES) or set(candidate) != KIDS_ENTRIES:
         raise ValueError('Kids candidate inventory mismatch')
-    later = entries(KIDS_CANDIDATE, HEADLINE_OLD_HEAD if (require_headline or require_zip) else 'HEAD')
+    later = entries(KIDS_CANDIDATE, HEADLINE_OLD_HEAD if (require_headline or require_zip or require_revision) else 'HEAD')
     if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', KIDS_TEST)}:
         raise ValueError('only checker and Kids tests may change after candidate')
-    if require_headline or require_zip:
+    if require_headline or require_zip or require_revision:
         if (git('rev-parse', HEADLINE_CANDIDATE + '^').strip() != HEADLINE_OLD_HEAD
-                or git('rev-parse', (ZIP_OLD_HEAD if require_zip else 'HEAD') + '^').strip() != HEADLINE_CANDIDATE):
+                or git('rev-parse', (ZIP_OLD_HEAD if (require_zip or require_revision) else 'HEAD') + '^').strip() != HEADLINE_CANDIDATE):
             raise ValueError('headline candidate and checker must be direct children')
         revised = entries(HEADLINE_OLD_HEAD, HEADLINE_CANDIDATE)
         if len(revised) != 2 or set(revised) != {('M', name) for name in KIDS_PAGES}:
@@ -1076,24 +1121,48 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             before, after = before.encode('utf-8'), after.encode('utf-8')
             if old_bytes.count(before) != 1 or blob(HEADLINE_CANDIDATE, name) != old_bytes.replace(before, after, 1):
                 raise ValueError(f'{name}: headline must be the exact approved substitution')
-        later = entries(HEADLINE_CANDIDATE, ZIP_OLD_HEAD if require_zip else 'HEAD')
+        later = entries(HEADLINE_CANDIDATE, ZIP_OLD_HEAD if (require_zip or require_revision) else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('M', KIDS_TEST)}:
             raise ValueError('only checker and Kids tests may change after headline candidate')
-    if require_zip:
+    if require_zip or require_revision:
         if (git('rev-parse', ZIP_CANDIDATE + '^').strip() != ZIP_OLD_HEAD
-                or git('rev-parse', 'HEAD^').strip() != ZIP_CANDIDATE):
+                or git('rev-parse', (REVISION_OLD_HEAD if require_revision else 'HEAD') + '^').strip() != ZIP_CANDIDATE):
             raise ValueError('ZIP candidate and checker must be direct children')
         revised = entries(ZIP_OLD_HEAD, ZIP_CANDIDATE)
         if len(revised) != len(ZIP_ENTRIES) or set(revised) != ZIP_ENTRIES:
             raise ValueError('ZIP candidate must contain exactly the eight approved paths')
-        later = entries(ZIP_CANDIDATE, 'HEAD')
+        later = entries(ZIP_CANDIDATE, REVISION_OLD_HEAD if require_revision else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', ZIP_TEST)}:
             raise ValueError('only checker and ZIP tests may change after ZIP candidate')
+    if require_revision:
+        if (git('rev-parse', REVISION_ALERT_HEAD + '^').strip() != REVISION_OLD_HEAD
+                or git('rev-parse', REVISION_CANDIDATE + '^').strip() != REVISION_ALERT_HEAD
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], REVISION_CANDIDATE]):
+            raise ValueError('revision chain must use exact direct parents')
+        if entries(REVISION_OLD_HEAD, REVISION_ALERT_HEAD) != [('M', REVISION_ALERT)]:
+            raise ValueError('alert commit must change exactly the approved template')
+        original_alert = blob(REVISION_OLD_HEAD, REVISION_ALERT)
+        if original_alert.count(REVISION_ALERT_BEFORE) != 1 or blob(REVISION_ALERT_HEAD, REVISION_ALERT) != original_alert.replace(REVISION_ALERT_BEFORE, REVISION_ALERT_AFTER, 1):
+            raise ValueError('alert must contain only the exact approved condition')
+        if entries(REVISION_ALERT_HEAD, REVISION_CANDIDATE) != [('M', NUMBERS_PAGE)]:
+            raise ValueError('revision candidate must change exactly the Numbers article')
+        before = blob(REVISION_ALERT_HEAD, NUMBERS_PAGE)
+        after = blob(REVISION_CANDIDATE, NUMBERS_PAGE)
+        changes = [op for op in difflib.SequenceMatcher(None, before.splitlines(keepends=True), after.splitlines(keepends=True), autojunk=False).get_opcodes() if op[0] != 'equal']
+        if (hashlib.sha256(after).hexdigest() != REVISION_ARTICLE_DIGEST or len(changes) != 5
+                or any(tag != 'replace' or a2 - a1 != 1 or b2 - b1 != 1 for tag, a1, a2, b1, b2 in changes)):
+            raise ValueError('Numbers revision must be the exact five approved line substitutions')
+        later = entries(REVISION_CANDIDATE, 'HEAD')
+        if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REVISION_TEST)}:
+            raise ValueError('only checker and revision tests may change after revision candidate')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
-    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({ZIP_TEST} if require_zip else {KIDS_TEST})
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
+    if require_revision and len(expected_paths) != 35:
+        raise ValueError('revision full inventory must contain exactly 35 paths')
     if len(all_changes) != len(expected_paths) or {p for _, p in all_changes} != expected_paths or any(s not in {'A', 'M'} for s, _ in all_changes):
         raise ValueError('full changed inventory mismatch')
     approved = nov16_inventory(record, expected_paths)
+    tracked = []
     for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
         if not entry:
             continue
@@ -1102,13 +1171,25 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
                 or not target.is_file() or target.stat().st_mode & 0o111):
             raise ValueError(f'{name}: tracked files must be regular and non-executable')
+        tracked.append((metadata.split()[2], name))
+    if require_revision:
+        request = ''.join(oid + '\n' for oid, _ in tracked).encode('ascii')
+        result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=request, capture_output=True, check=True)
+        contents = BytesIO(result.stdout)
+        for oid, name in tracked:
+            header = contents.readline().split()
+            if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
+                raise ValueError(f'{name}: cannot read committed blob')
+            data = contents.read(int(header[2]))
+            if contents.read(1) != b'\n' or (ROOT / name).read_bytes() != data:
+                raise ValueError(f'{name}: tracked working bytes differ from committed blob')
     for name, expected in approved.items():
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
-    if require_zip:
+    if require_zip or require_revision:
         for name, media_digest in {**ZIP_VIDEOS, **ZIP_POSTERS}.items():
             target = ROOT / name
             if target.stat().st_size > MEDIA_MAX_BYTES or hashlib.sha256(blob('HEAD', name)).hexdigest() != media_digest:
@@ -2023,6 +2104,8 @@ def main():
     ap.add_argument("--kids-headline-preview-review-sha256", help="independently reviewed SHA-256 of the headline record")
     ap.add_argument("--numbers-zip-preview-approval-file", help="private exact Numbers ZIP preview record")
     ap.add_argument("--numbers-zip-preview-review-sha256", help="independently reviewed SHA-256 of the ZIP record")
+    ap.add_argument("--numbers-revision-preview-approval-file", help="private exact Numbers revision preview record")
+    ap.add_argument("--numbers-revision-preview-review-sha256", help="independently reviewed SHA-256 of the revision record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2041,20 +2124,25 @@ def main():
     kids_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', KIDS_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     headline_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', HEADLINE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     zip_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ZIP_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    revision_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', REVISION_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
+    revision_preview = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
                 args.kids_headline_preview_approval_file, args.kids_headline_preview_review_sha256,
                 headline_candidate or bool(args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256),
                 args.numbers_zip_preview_approval_file, args.numbers_zip_preview_review_sha256,
-                zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256))
+                zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256),
+                args.numbers_revision_preview_approval_file, args.numbers_revision_preview_review_sha256,
+                revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
+            revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2210,6 +2298,9 @@ def main():
 
         if zip_preview and path in ZIP_VIDEOS and status == 'A':
             changes.append(f"Exact Numbers ZIP preview video {verb}: {path}")
+            continue
+        if revision_preview and path == REVISION_TEST:
+            changes.append(f"Scoped Numbers revision preview tests {verb}: {path}")
             continue
         if zip_preview and path == ZIP_TEST:
             changes.append(f"Scoped Numbers ZIP preview tests {verb}: {path}")
