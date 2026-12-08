@@ -1,0 +1,40 @@
+.hb598{--n:#13224F;--nd:#0B1638;--g:#D9B96E;--c:#FBF6EC;--s:#36558A;--m:#C9D1E6;position:relative;overflow:hidden;box-sizing:border-box;max-width:1180px;width:calc(100% - 48px);margin:48px auto;border-radius:6px;color:#fff;padding:48px 48px 44px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px 56px;align-items:center;font-family:'Public Sans',sans-serif;line-height:1.5;
+  background-color:var(--n);background-image:linear-gradient(rgba(201,209,230,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(201,209,230,.07) 1px,transparent 1px),linear-gradient(rgba(201,209,230,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(201,209,230,.035) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px}
+.hb598 *{box-sizing:border-box}
+.hb598 .hb598-l{display:flex;flex-direction:column;gap:18px;min-width:0}
+.hb598 .hb598-eye{font:800 13px 'Archivo',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--g);margin:0}
+.hb598 h2{margin:0;font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(30px,3.7vw,46px);line-height:1.36;letter-spacing:-.02em;color:#fff;text-wrap:pretty}
+.hb598 h2 .hb598-pre{display:block;font-size:.62em;line-height:1.2;color:var(--m);margin-bottom:.1em}
+.hb598 h2 mark{background:var(--g);color:var(--n);padding:2px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hb598 .hb598-lede{margin:0;font-size:18px;color:#E6EAF5;max-width:560px}
+.hb598 .hb598-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:560px}
+.hb598 .hb598-stat{background:rgba(11,22,56,.75);border-left:4px solid var(--g);padding:12px 16px;border-radius:0 4px 4px 0;display:flex;flex-direction:column;gap:2px}
+.hb598 .hb598-stat b{font-family:'Archivo',sans-serif;font-weight:900;font-size:32px;line-height:1.05;letter-spacing:-.02em;color:var(--g)}
+.hb598 .hb598-stat span{font-size:14.5px;line-height:1.35;color:var(--m)}
+.hb598 .hb598-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.hb598 .hb598-btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:4px;text-decoration:none;font:800 16px 'Archivo',sans-serif}
+.hb598 .hb598-btn.go{background:var(--g);color:var(--n)}
+.hb598 .hb598-btn.go:hover{background:#E7CC8C}
+.hb598 .hb598-btn.ghost{border:2px solid #fff;color:#fff}
+.hb598 .hb598-btn.ghost:hover{background:rgba(255,255,255,.1)}
+/* the receipt */
+.hb598 .hb598-r{position:relative;display:flex;justify-content:center;min-width:0}
+.hb598 .hb598-rcpt{position:relative;width:100%;max-width:400px;background:#FBF6EC;color:var(--n);padding:26px 26px 30px;transform:rotate(2.2deg);box-shadow:0 18px 40px rgba(0,0,0,.35);font-family:'Public Sans',sans-serif;
+  -webkit-mask:radial-gradient(circle 7px at 10px 100%,transparent 98%,#000) -10px 0/20px 100% repeat-x;mask:radial-gradient(circle 7px at 10px 100%,transparent 98%,#000) -10px 0/20px 100% repeat-x;padding-bottom:36px}
+.hb598 .hb598-rh{text-align:center;border-bottom:2px dashed #B9C2D8;padding-bottom:12px;margin-bottom:12px}
+.hb598 .hb598-rh b{display:block;font:900 17px 'Archivo',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.hb598 .hb598-rh span{font-size:12.5px;color:#5A6688;letter-spacing:.04em}
+.hb598 .hb598-basis{display:block;margin-top:8px;font-style:normal;font:800 12px 'Archivo',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#13224F;background:#D9B96E;padding:5px 8px;border-radius:3px}
+.hb598 .hb598-li.hb598-key{background:rgba(217,185,110,.28);margin:0 -8px;padding:6px 8px;border-bottom-color:#D9B96E}
+.hb598 .hb598-li{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;line-height:1.3;padding:6px 0;border-bottom:1px dotted #C9D1E6}
+.hb598 .hb598-li span:last-child{font-weight:800;white-space:nowrap;text-align:right}
+.hb598 .hb598-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:2px solid var(--n);font-family:'Archivo',sans-serif;font-weight:900}
+.hb598 .hb598-tot span:first-child{font-size:15px;letter-spacing:.1em}
+.hb598 .hb598-tot span:last-child{font-size:34px;letter-spacing:-.02em}
+.hb598 .hb598-stampwrap{display:flex;justify-content:center;margin:20px 0 26px}
+.hb598 .hb598-stamp{transform:rotate(-9deg);border:5px double #E8731A;outline:2px solid #E8731A;outline-offset:3px;color:#E8731A;border-radius:6px;padding:10px 22px;font:900 32px 'Archivo',sans-serif;letter-spacing:.08em;text-transform:uppercase;line-height:1.1;text-align:center;background:rgba(251,246,236,.82)}
+.hb598 .hb598-stamp small{display:block;font-size:16px;letter-spacing:.14em;margin-top:4px}
+.hb598 .hb598-quote{margin:10px 0 0;font-size:13px;line-height:1.4;color:#5A6688;text-align:center;font-style:italic}
+@media (max-width:860px){.hb598{grid-template-columns:minmax(0,1fr);padding:36px 24px 40px}.hb598 .hb598-r{order:2}.hb598 .hb598-rcpt{max-width:360px}}
+@media (max-width:420px){.hb598 .hb598-stats{grid-template-columns:minmax(0,1fr)}.hb598 .hb598-stamp{font-size:26px;padding:8px 16px}}
+@media (max-width:360px){.hb598 .hb598-tot span:first-child{font-size:13px}.hb598 .hb598-tot span:last-child{font-size:23px}}

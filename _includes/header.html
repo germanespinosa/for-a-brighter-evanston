@@ -30,7 +30,14 @@
     </a>
     <nav class="cx-nav" aria-label="{{ t.nav.label }}">
       <ul class="cx-nav__list">
-        <li><a href="{{ url_facts | relative_url }}"{% if cur == 'facts' %} aria-current="page"{% endif %}>{{ nav_facts }}</a></li>
+        {% if page.lang == 'es' %}<li><a href="{{ url_facts | relative_url }}"{% if cur == 'facts' %} aria-current="page"{% endif %}>{{ nav_facts }}</a></li>{% else %}
+        <li class="cx-nav__facts"><details class="cx-nav__dropdown">
+          <summary>{{ nav_facts }}</summary>
+          <ul class="cx-nav__submenu">
+            <li><a href="{{ url_facts | relative_url }}"{% if u == url_facts %} aria-current="page"{% endif %}>Options and financial model</a></li>
+            <li><a href="{{ '/articles/numbers-that-arent-real/' | relative_url }}"{% if u == '/articles/numbers-that-arent-real/' %} aria-current="page"{% endif %}><span>Numbers That Aren’t Real</span></a></li>
+          </ul>
+        </details></li>{% endif %}
         <li><a href="{{ url_hearings | relative_url }}"{% if cur == 'hearings' %} aria-current="page"{% endif %}>{{ nav_hearings }}</a></li>
         <li><a href="{{ url_resources | relative_url }}"{% if cur == 'resources' %} aria-current="page"{% endif %}>{{ nav_resources }}</a></li>
         <li><a href="{{ t.urls.news | relative_url }}"{% if cur == 'news' %} aria-current="page"{% endif %}>{{ nav_news }}</a></li>
