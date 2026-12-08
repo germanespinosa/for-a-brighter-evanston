@@ -902,6 +902,21 @@ ENROLLMENT_CANDIDATE = '202169a8e3ddb2bf998194e8e7abe575cf38a870'
 ENROLLMENT_OLD_DIGEST = '9a19d20ce68cf20e27e0454ada918061f414fffc288ad70bf81ecb0593a0721a'
 ENROLLMENT_SOURCE_DIGEST = '89344482e72af3e4a0fd97432715ee1516170fce38f6884dd32825355d0dc784'
 ENROLLMENT_TEST = 'scripts/tests/test_enrollment_preview.py'
+NUMBERS_NEW_OLD_HEAD = '73620ed4c89384fea44dd8b7028ee33238c88eb4'
+NUMBERS_NEW_CANDIDATE = '81d9f4d759f8ff9a82cbed744494b439876e807f'
+NUMBERS_NEW_OLD_DIGEST = '9c8da8a6ade9fc4023eed7580ab050a67caeae0d766dfa0cbea16ffe08caf1cc'
+NUMBERS_NEW_SOURCE_DIGEST = '4c85dd91b2f46c2dbefa80e1fd9f473312e60b13f37990bed598fc2e06f79a6a'
+NUMBERS_NEW_TEST = 'scripts/tests/test_numbers_new_revision_preview.py'
+NUMBERS_NEW_VIDEOS = {
+    'assets/video/numbers/Clip_Callahan_Its_a_Tool.mp4': ('cb604414b4a66a27e19a495236d1b36c6cc356011c47fdf2fbbe7717a60b229a', 3521337),
+    'assets/video/numbers/Clip_StudioGC_10_Year_19_Million.mp4': ('abad2872c4f519d6a502923c0c3c43adc9cec13770d7bc7bd7d7c34b4095daca', 3135324),
+}
+NUMBERS_NEW_PDFS = {
+    'assets/files/D65_Owners_Rep_Board_Memo_2024-11-04.pdf': ('e570b64eb7d86273f3cca8868984285c4bfedde05d1a5166219073c1e237221d', 141147),
+    'assets/files/molly-cusick-letter-to-board-2026-12-07.pdf': ('0038e263d59a90e7ddca76230a49c35be2c14684c05e37b623dc985d2df44d88', 84268),
+}
+NUMBERS_NEW_ENTRIES = {('M', NUMBERS_PAGE), *{('M', p) for p in NUMBERS_NEW_VIDEOS},
+                       *{('A', p) for p in NUMBERS_NEW_PDFS}}
 ENROLLMENT_PAGE = 'articles/yes-enrollment-is-down/index.html'
 ENROLLMENT_CSS = 'assets/css/enrollment-article.css'
 ENROLLMENT_SCRIPT = 'assets/js/enrollment-article.js'
@@ -1026,7 +1041,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       zip_file=None, zip_digest=None, require_zip=False,
                       revision_file=None, revision_digest=None, require_revision=False,
                       graphic_file=None, graphic_digest=None, require_graphic=False,
-                      enrollment_file=None, enrollment_digest=None, require_enrollment=False):
+                      enrollment_file=None, enrollment_digest=None, require_enrollment=False,
+                      numbers_new_file=None, numbers_new_digest=None, require_numbers_new=False):
+    if require_numbers_new:
+        require_enrollment = True
     if require_enrollment:
         require_graphic = True
     if require_graphic:
@@ -1183,6 +1201,31 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = ENROLLMENT_CANDIDATE
         source_digest = ENROLLMENT_SOURCE_DIGEST
         purpose = 'enrollment-preview'
+    if require_numbers_new:
+        if (enrollment_digest != NUMBERS_NEW_OLD_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'enrollment-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-article-local'
+                or record['base_commit'] != LETTER_DATES_BASE or record['candidate_commit'] != ENROLLMENT_CANDIDATE
+                or record['head_commit'] != NUMBERS_NEW_OLD_HEAD or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != ENROLLMENT_SOURCE_DIGEST):
+            raise ValueError('historical Enrollment record provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, NUMBERS_NEW_OLD_HEAD)}
+        if len(historical_paths) != 49:
+            raise ValueError('historical Enrollment inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', NUMBERS_NEW_OLD_HEAD, '--', name).startswith('100644 ') or hashlib.sha256(blob(NUMBERS_NEW_OLD_HEAD, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Enrollment blob mismatch')
+        for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (GRAPHIC_CSS, '.kids-home-box', False), (NUMBERS_CSS, '.numbers-article', False), (ENROLLMENT_CSS, '.enrollment-article', False)):
+            problem = scoped_css_problem(blob(NUMBERS_NEW_OLD_HEAD, name).decode('utf-8'), scope, prefix=prefix)
+            if problem:
+                raise ValueError(f'{name}: historical Enrollment scope: {problem}')
+        if zip_video_problem(blob(NUMBERS_NEW_OLD_HEAD, NUMBERS_PAGE).decode('utf-8')):
+            raise ValueError('historical Enrollment Numbers video mismatch')
+        record = numbers_record(numbers_new_file, numbers_new_digest)
+        current_candidate = NUMBERS_NEW_CANDIDATE
+        source_digest = NUMBERS_NEW_SOURCE_DIGEST
+        purpose = 'numbers-new-revision-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
@@ -1277,17 +1320,29 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             raise ValueError('only checker and Kids graphic tests may change after graphic candidate')
     if require_enrollment:
         if (git('rev-list', '--parents', '-n', '1', ENROLLMENT_CANDIDATE).split() != [ENROLLMENT_CANDIDATE, ENROLLMENT_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], ENROLLMENT_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_OLD_HEAD if require_numbers_new else 'HEAD').split() != [NUMBERS_NEW_OLD_HEAD if require_numbers_new else record['head_commit'], ENROLLMENT_CANDIDATE]):
             raise ValueError('Enrollment candidate and checker must have exact sole parents')
         revised = entries(ENROLLMENT_OLD_HEAD, ENROLLMENT_CANDIDATE)
         if len(revised) != 7 or set(revised) != ENROLLMENT_ENTRIES:
             raise ValueError('Enrollment candidate must contain exactly the seven approved paths')
-        later = entries(ENROLLMENT_CANDIDATE, 'HEAD')
+        later = entries(ENROLLMENT_CANDIDATE, NUMBERS_NEW_OLD_HEAD if require_numbers_new else 'HEAD')
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', ENROLLMENT_TEST)}:
             raise ValueError('only checker and Enrollment tests may change after candidate')
+    if require_numbers_new:
+        if (git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_CANDIDATE).split() != [NUMBERS_NEW_CANDIDATE, NUMBERS_NEW_OLD_HEAD]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], NUMBERS_NEW_CANDIDATE]):
+            raise ValueError('Numbers new revision candidate and checker must have exact sole parents')
+        revised = entries(NUMBERS_NEW_OLD_HEAD, NUMBERS_NEW_CANDIDATE)
+        if len(revised) != 5 or set(revised) != NUMBERS_NEW_ENTRIES:
+            raise ValueError('Numbers new revision candidate must contain exactly five approved paths')
+        later = entries(NUMBERS_NEW_CANDIDATE, 'HEAD')
+        if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_NEW_TEST)}:
+            raise ValueError('only checker and Numbers new revision tests may change after candidate')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
-    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
-    if require_enrollment and len(expected_paths) != 49:
+    expected_paths = {p for _, p in entries(LETTER_DATES_BASE, NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
+    if require_numbers_new and len(expected_paths) != 52:
+        raise ValueError('Numbers new revision full inventory must contain exactly 52 paths')
+    if require_enrollment and not require_numbers_new and len(expected_paths) != 49:
         raise ValueError('Enrollment full inventory must contain exactly 49 paths')
     if require_graphic and not require_enrollment and len(expected_paths) != 43:
         raise ValueError('Kids graphic full inventory must contain exactly 43 paths')
@@ -1321,16 +1376,22 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
-        for name, media_digest in {**ZIP_VIDEOS, **ZIP_POSTERS}.items():
+        video_digests = {p: item[0] for p, item in NUMBERS_NEW_VIDEOS.items()} if require_numbers_new else ZIP_VIDEOS
+        for name, media_digest in {**video_digests, **ZIP_POSTERS}.items():
             target = ROOT / name
             if target.stat().st_size > MEDIA_MAX_BYTES or hashlib.sha256(blob('HEAD', name)).hexdigest() != media_digest:
                 raise ValueError(f'{name}: exact media digest or 5 MB limit mismatch')
         problem = zip_video_problem((ROOT / NUMBERS_PAGE).read_text(encoding='utf-8'))
         if problem:
             raise ValueError(f'{NUMBERS_PAGE}: {problem}')
+    if require_numbers_new:
+        for name, (expected_digest, size) in {**NUMBERS_NEW_VIDEOS, **NUMBERS_NEW_PDFS}.items():
+            data = blob('HEAD', name)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
+                raise ValueError(f'{name}: exact Numbers new revision asset size or digest mismatch')
     if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
         raise ValueError('Kids PDF digest mismatch')
     for name in (NUMBERS_CARD, LETTER_DATES_SCRIPT, NUMBERS_TEST, LETTER_DATES_TEST):
@@ -2311,6 +2372,8 @@ def main():
     ap.add_argument("--kids-graphic-preview-review-sha256", help="independently reviewed SHA-256 of the graphic record")
     ap.add_argument("--enrollment-preview-approval-file", help="private exact Enrollment preview record")
     ap.add_argument("--enrollment-preview-review-sha256", help="independently reviewed SHA-256 of the Enrollment record")
+    ap.add_argument("--numbers-new-revision-preview-approval-file", help="private exact Numbers new revision preview record")
+    ap.add_argument("--numbers-new-revision-preview-review-sha256", help="independently reviewed SHA-256 of the Numbers new revision record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2332,14 +2395,16 @@ def main():
     revision_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', REVISION_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     graphic_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', GRAPHIC_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     enrollment_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    numbers_new_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_NEW_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
     revision_preview = False
     graphic_preview = False
     enrollment_preview = False
+    numbers_new_preview = False
     try:
-        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256:
+        if kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
@@ -2352,12 +2417,15 @@ def main():
                 args.kids_graphic_preview_approval_file, args.kids_graphic_preview_review_sha256,
                 graphic_candidate or bool(args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256),
                 args.enrollment_preview_approval_file, args.enrollment_preview_review_sha256,
-                enrollment_candidate or bool(args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256))
+                enrollment_candidate or bool(args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256),
+                args.numbers_new_revision_preview_approval_file, args.numbers_new_revision_preview_review_sha256,
+                numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
             graphic_preview = graphic_candidate or bool(args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256)
             enrollment_preview = enrollment_candidate or bool(args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256)
+            numbers_new_preview = numbers_new_candidate or bool(args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2372,7 +2440,10 @@ def main():
     if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
-        warnings.append("Numbers preview: six source-link placeholders remain; claims and figures require confirmation; the article is English-only. No publication is authorized.")
+        if numbers_new_preview:
+            warnings.append("Numbers preview: three source-link placeholders remain; claims and figures require confirmation; the article is English-only. No publication is authorized.")
+        else:
+            warnings.append("Numbers preview: six source-link placeholders remain; claims and figures require confirmation; the article is English-only. No publication is authorized.")
         if graphic_preview:
             warnings.append("Kids preview: two Kids brief links are placeholders; three videos have missing caption tracks; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
             warnings.append("Kids preview: two exact approved videos exceed 5 MB; review playback and mobile data use. The exception does not apply to other media.")
@@ -2517,6 +2588,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if numbers_new_preview and status == 'A' and path == NUMBERS_NEW_TEST:
+            changes.append(f"Scoped Numbers new revision preview tests {verb}: {path}")
+            continue
         if enrollment_preview and status == 'A' and path in {ENROLLMENT_CSS, ENROLLMENT_SCRIPT, ENROLLMENT_TEST}:
             changes.append(f"Exact Enrollment preview asset {verb}: {path}")
             continue
