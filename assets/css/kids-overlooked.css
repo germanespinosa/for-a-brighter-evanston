@@ -60,6 +60,8 @@
 .kids-article .on-dark .stat span{color:var(--mist)}
 /* impact list */
 .kids-article .impact{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.kids-article #twi .impact{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.kids-article #twi .impact{grid-template-columns:minmax(0,1fr)}}
 .kids-article .impact div{border-top:2px solid var(--gold);padding-top:14px}
 .kids-article .impact h3{font-size:19px;margin-bottom:6px}
 .kids-article .impact p{margin:0;font-size:16px;color:var(--ink)}
@@ -128,6 +130,7 @@
 .kids-article .hero-dots.filter .d.g.on{fill-opacity:1}
 .kids-article .dtip{position:absolute;transform:translate(-50%,calc(-100% - 10px));background:#fff;color:var(--navy);font-size:13px;line-height:1.35;padding:8px 10px;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;max-width:240px;white-space:normal;z-index:5}
 .kids-article .dtip[hidden]{display:none}
+@media(max-width:850px){.kids-article .hero-dots .dtip{left:50% !important;width:max-content;max-width:100%}}
 .kids-article .chips{display:flex;flex-wrap:wrap;gap:6px}
 .kids-article .chip{font:700 12px "Public Sans",sans-serif;color:#fff;background:transparent;border:1px solid rgba(201,209,230,.45);border-radius:4px;padding:5px 9px;cursor:pointer}
 .kids-article .chip b{color:var(--gold);margin-left:3px}
@@ -140,6 +143,7 @@
 .kids-article .table-hint{margin:0;font-size:14px}
 .kids-article .table-scroll{overflow-x:auto;max-width:100%}
 .kids-article .table-scroll table{min-width:600px}
+.kids-article .table-scroll + p,.kids-article .table-scroll + p + p{max-width:780px}
 .kids-article .card:not(.dark) h3{color:var(--navy)}
 .kids-article .dot-instructions{margin:0;color:#E6EAF5;font-size:13px}
 .kids-article .dotsvg circle:focus-visible{stroke:#fff;stroke-width:3;outline:none}

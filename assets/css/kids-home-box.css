@@ -147,4 +147,11 @@
 .kids-home-box .dotsvg circle:focus-visible{stroke:#fff;stroke-width:3;outline:none}
 .kids-home-box .chip:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:850px){.kids-home-box .hbox{grid-template-columns:minmax(0,1fr);gap:32px}}
+@media (max-width: 850px) {
+  .kids-home-box .hero-dots .dtip {
+    left: 50% !important;
+    width: max-content;
+    max-width: 100%;
+  }
+}
 @media(max-width:420px){.kids-home-box{padding:24px 20px}.kids-home-box .hbox{padding:28px 22px}.kids-home-box h2{overflow-wrap:break-word}}
