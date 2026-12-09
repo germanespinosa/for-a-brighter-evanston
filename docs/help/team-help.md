@@ -11,7 +11,7 @@ Post regular messages directly in the relevant Slack channel and mention @fabian
 
 - **Get the guide:** DM `-help`, or post `@fabian -help` in a channel.
 - **Add news — #news:** `@fabian Add this article: [link]`. Review the English/Spanish titles and summaries plus source and publication date; then the requester or German replies `@fabian Yes, publish [article title]`.[1]
-- **News suggestions — #news (planned):** `add 1, 3` selects items from a numbered suggestions list; each still needs its own preview and approval.[1]
+- **News suggestions — #news (planned):** `add 1, 3` selects items from a numbered list. Review the complete bilingual entries, then approve the displayed batch with one message.[1]
 - **Remove news — #news:** `@fabian Remove [article title or link]`. Check the exact match, then the requester or German replies `@fabian Yes, remove [article title]`.[1]
 - **Start website work — #website:** `@fabian Start a website update: [describe the change]`. If a sandbox is already open, the change joins that sandbox; nothing goes live yet.[2]
 - **Build a page from a mockup — #website:** `@fabian Build this page from the attached mockup.` Fabian copies its text exactly and asks you for anything missing, like a `[day of the event]`.[2]
@@ -35,7 +35,7 @@ Before every request, Fabian checks whether his operating manual has changed and
 
 The intended workflow is for Fabian to search for District 65 news every day at **10:00 a.m. Chicago time** and post a numbered list in #news of articles not already on In the news. The schedule and message routing must be set up and verified separately; this guide does not establish that they are active.[1]
 
-To select items, reply in #news with a top-level message such as **`add 1, 3`** (or **`@fabian add 1, 3`**) and identify the suggestions list if there could be confusion. Fabian should handle your selections in the order requested, one at a time, using the usual add workflow. Selecting numbers does not approve publication: review each full English/Spanish preview separately, and the requester or German must explicitly approve that exact item before it is published. If you decline a preview, Fabian should ask whether to continue with the next selection or cancel the remaining list, and wait for your answer. You can stop the whole list at any time.[1]
+To select items, reply in #news with a top-level message such as **`add 1, 3`** (or **`@fabian add 1, 3`**) and identify the suggestions list if there could be confusion. For several additions, Fabian can show all complete English/Spanish previews together for one explicit approval by the requester or German, such as **`@fabian approve batch [batch ID]`**. Selecting numbers alone does not approve publication. The complete preview must fit in one message; otherwise use smaller batches, each with its own approval. A revision needs a new batch preview and approval. Fabian publishes approved entries in the requested order, checking each one individually; a duplicate or problem pauses the remaining batch. You can stop the batch at any time.[1]
 
 ## Add an article
 
@@ -47,7 +47,7 @@ To select items, reply in #news with a top-level message such as **`add 1, 3`** 
 2. **Look for an acknowledgment.** Fabian should respond immediately, check whether the article is already listed, and read the source before preparing the preview.[1]
 3. **Review the full preview.** It should show the original headline, an English summary, a Spanish title and summary, the outlet, publication date and article link. Any missing Spanish text or limitations in what Fabian could read should be disclosed.[1]
 4. **Request corrections or approve.** For example: “Please change the summary to…” or “@fabian Yes, publish the RoundTable article about Dewey TWI.” A changed preview requires a fresh confirmation. Only the requester or German can confirm; silence is not approval.[1]
-5. **Wait for the live confirmation.** After approval, Fabian validates and uploads the entry, checks that it appears on the live site, then posts the English and Spanish page links. Each article is handled separately.[1]
+5. **Wait for the live confirmation.** After approval, Fabian validates and uploads the entry, checks that it appears on the live site, then posts the English and Spanish page links. For an approved batch, each entry is still checked and published separately.[1]
 
 **Publication dates matter.** Fabian must take the original publication date from the article’s own dateline or publication metadata, in the outlet’s local time—not an update date, URL, search result or today’s date. If the date is unreadable or conflicting, Fabian asks you and waits. A date you provide is identified as user-provided; the full preview still needs approval.[1]
 
