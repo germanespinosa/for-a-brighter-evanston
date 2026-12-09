@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-07",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/12/07/i-really-want-us-to-stop-governing-from-a-place-of-fear-and-crisis-robin-telander-on-why-shes-running-for-district-65-school-board/",
+      "title": "‘I really want us to stop governing from a place of fear and crisis’: Robin Telander on why she’s running for District 65 school board",
+      "summary": "The RoundTable interviews school board candidate Robin Telander about her priorities, including academic achievement, accountability and neighborhood schools. Telander opposes the proposed closures of Dewey and Lincolnwood and raises concerns about student and program transitions.",
+      "title_es": "«Realmente quiero que dejemos de gobernar desde el miedo y la crisis»: Robin Telander explica por qué se postula a la junta escolar del Distrito 65",
+      "summary_es": "El RoundTable entrevista a Robin Telander, candidata a la junta escolar, sobre sus prioridades, entre ellas el rendimiento académico, la rendición de cuentas y las escuelas de barrio. Telander se opone a los cierres propuestos de Dewey y Lincolnwood y expresa inquietudes sobre las transiciones de estudiantes y programas."
+    },
+    {
       "date": "2026-12-08",
       "source": "Evanston Wire",
       "site": "Evanston Wire",
