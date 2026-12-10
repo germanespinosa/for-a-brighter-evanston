@@ -38,3 +38,14 @@
 @media (max-width:860px){.hb598{grid-template-columns:minmax(0,1fr);padding:36px 24px 40px}.hb598 .hb598-r{order:2}.hb598 .hb598-rcpt{max-width:360px}}
 @media (max-width:420px){.hb598 .hb598-stats{grid-template-columns:minmax(0,1fr)}.hb598 .hb598-stamp{font-size:26px;padding:8px 16px}}
 @media (max-width:360px){.hb598 .hb598-tot span:first-child{font-size:13px}.hb598 .hb598-tot span:last-child{font-size:23px}}
+
+/* Full-width homepage feature, with the existing receipt and content retained. */
+.cx > .hb598{max-width:none;width:100%;margin:0;border-radius:0;padding:56px max(24px,calc((100% - 1120px)/2));color:#13224F;background-color:#F1EBDF;background-image:linear-gradient(rgba(19,34,79,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(19,34,79,.035) 1px,transparent 1px);background-size:24px 24px}
+.cx > .hb598 .hb598-eye,.cx > .hb598 h2,.cx > .hb598 h2 .hb598-pre,.cx > .hb598 .hb598-lede{color:#13224F}
+.cx > .hb598 .hb598-stat{background:#13224F}
+.cx > .hb598 .hb598-btn.ghost{border-color:#13224F;color:#13224F}
+.cx > .hb598 .hb598-btn.ghost:hover{background:rgba(19,34,79,.08)}
+.cx > .hb598 .hb598-btn:focus-visible{outline:3px solid #13224F;outline-offset:3px}
+.cx > .hb598 .hb598-stamp{border-color:#A34500;outline-color:#A34500;color:#A34500}
+@media(max-width:860px){.cx > .hb598{padding:44px max(24px,calc((100% - 1120px)/2))}.cx > .hb598 .hb598-rcpt{max-width:min(360px,calc(100% - 20px))}}
+@media(max-width:420px){.cx > .hb598{padding:36px 22px}}

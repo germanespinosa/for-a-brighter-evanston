@@ -155,3 +155,11 @@
   }
 }
 @media(max-width:420px){.kids-home-box{padding:24px 20px}.kids-home-box .hbox{padding:28px 22px}.kids-home-box h2{overflow-wrap:break-word}}
+
+/* Homepage-only full-bleed feature; keep the graphic and copy in the content grid. */
+.cx > .kids-home-box{padding:0}
+.cx > .kids-home-box > .hbox{max-width:none;margin:0;border-radius:0;padding:56px max(24px,calc((100% - 1120px)/2));}
+.cx > .kids-home-box > .hbox .hero-dots .dtip{left:50% !important;width:max-content;max-width:100%}
+.cx > .kids-home-box > .hbox .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(min-width:851px) and (max-width:900px){.cx > .kids-home-box > .hbox{padding-top:100px}}
+@media(max-width:420px){.cx > .kids-home-box > .hbox{padding:36px 22px}}
