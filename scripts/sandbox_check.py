@@ -949,6 +949,12 @@ DEC10_TREE = 'e177e3127819d3216300e5c525a83b79fa07c738'
 DEC10_LIVE_BASE = 'ec9eadbf4e72036a55aeb6ada66510bf5d3e0fa5'
 DEC10_PREVIOUS_DIGEST = '902c3c5240445a650ef399be68ad9d832e1994cc165a164a1ced3bc47910f7ef'
 DEC10_SOURCE_DIGEST = '597f58f42e3d93f308f8bb889363683088d23f557471a86d327f5397d9e33f5b'
+VULNERABLE_PARENT = 'd5bfdbac380e44342d896128d7224630c954c06c'
+VULNERABLE_CANDIDATE = '430d5e40a3f8a1f9b59f4bb83fc97070e1defdd5'
+VULNERABLE_TREE = '5b906b9c615874780fb6064bbebce2c8d747b980'
+VULNERABLE_PREVIOUS_DIGEST = '8c8400b5ab870c63e1e1de0c1b6e86423a9388e0e31602bd97f0c87d34a3bb7d'
+VULNERABLE_SOURCE_DIGEST = 'ff3b9880aa224a145eb1e36505c2168d80e7674ca3b1258646e498e15e50e4cb'
+VULNERABLE_TEST = 'scripts/tests/test_kids_vulnerable_preview.py'
 DEC10_TEST = 'scripts/tests/test_kids_dec10_preview.py'
 DEC10_ASSETS = {
     '_includes/pages/home.html': ('e9a54e53b120f22e2b18ff7f270ba86ccf5058c7fd04f574c4277d001afc9b20', 143235),
@@ -1116,7 +1122,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       removal_file=None, removal_digest=None, require_removal=False,
                       mobile_file=None, mobile_digest=None, require_mobile=False,
                       refresh_file=None, refresh_digest=None, require_refresh=False,
-                      dec10_file=None, dec10_digest=None, require_dec10=False):
+                      dec10_file=None, dec10_digest=None, require_dec10=False,
+                      vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False):
+    if require_vulnerable:
+        require_dec10 = True
     if require_dec10:
         require_refresh = True
     if require_refresh:
@@ -1427,6 +1436,29 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = DEC10_CANDIDATE
         source_digest = DEC10_SOURCE_DIGEST
         purpose = 'kids-dec10-preview'
+    if require_vulnerable:
+        if (dec10_digest != VULNERABLE_PREVIOUS_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'kids-dec10-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/kids-dec10-complete-local'
+                or record['base_commit'] != DEC10_LIVE_BASE or record['candidate_commit'] != DEC10_CANDIDATE
+                or record['head_commit'] != VULNERABLE_PARENT or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != DEC10_SOURCE_DIGEST):
+            raise ValueError('historical Kids Dec10 provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, VULNERABLE_PARENT)}
+        if len(historical_paths) != 61:
+            raise ValueError('historical Kids Dec10 inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', VULNERABLE_PARENT, '--', name).startswith('100644 ') or hashlib.sha256(blob(VULNERABLE_PARENT, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical Kids Dec10 blob mismatch')
+        previous_source = record['source']
+        record = numbers_record(vulnerable_file, vulnerable_digest)
+        additions = {'vulnerable_actor', 'vulnerable_question_actor', 'vulnerable_channel', 'vulnerable_request', 'vulnerable_question', 'vulnerable_approval'}
+        if not isinstance(record, dict) or not isinstance(record.get('source'), dict) or {k: v for k, v in record['source'].items() if k not in additions} != previous_source or not additions <= set(record['source']):
+            raise ValueError('Kids vulnerable source must extend prior provenance')
+        current_candidate = VULNERABLE_CANDIDATE
+        source_digest = VULNERABLE_SOURCE_DIGEST
+        purpose = 'kids-vulnerable-preview'
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
@@ -1434,7 +1466,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             or record['checkout'] != str(ROOT.resolve())
             or record['base_commit'] != (DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
-            or base != 'origin/main' or git('branch', '--show-current').strip() != ('kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
+            or base != 'origin/main' or git('branch', '--show-current').strip() != ('kids-vulnerable-bilingual' if require_vulnerable else 'kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
     if require_revision and (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']):
@@ -1635,12 +1667,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_dec10:
         if (git('rev-parse', DEC10_CANDIDATE + '^{tree}').strip() != DEC10_TREE
                 or git('rev-list', '--parents', '-n', '1', DEC10_CANDIDATE).split() != [DEC10_CANDIDATE, DEC10_PARENT]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], DEC10_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', VULNERABLE_PARENT if require_vulnerable else 'HEAD').split() != [VULNERABLE_PARENT if require_vulnerable else record['head_commit'], DEC10_CANDIDATE]):
             raise ValueError('Kids Dec10 content and checker must have exact sole parents')
         expected = {('M', p) for p in DEC10_ASSETS if not p.startswith('assets/files/')} | {('A', p) for p in DEC10_ASSETS if p.startswith('assets/files/')}
         if set(entries(DEC10_PARENT, DEC10_CANDIDATE)) != expected or len(entries(DEC10_PARENT, DEC10_CANDIDATE)) != 6:
             raise ValueError('Kids Dec10 candidate inventory mismatch')
-        later = entries(DEC10_CANDIDATE, 'HEAD')
+        later = entries(DEC10_CANDIDATE, VULNERABLE_PARENT if require_vulnerable else 'HEAD')
         if set(later) != {('M', LETTER_DATES_CHECKER), ('A', DEC10_TEST)} or len(later) != 2:
             raise ValueError('only checker and Kids Dec10 tests may change after candidate')
         for name, (expected_digest, size) in DEC10_ASSETS.items():
@@ -1655,12 +1687,44 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             old_js = old_js.replace(before, after, 1)
         if old_js != blob(DEC10_CANDIDATE, GRAPHIC_SCRIPT):
             raise ValueError('Kids Dec10 script must change only the two STEP labels')
+    if require_vulnerable:
+        if (git('rev-parse', VULNERABLE_CANDIDATE + '^{tree}').strip() != VULNERABLE_TREE
+                or git('rev-list', '--parents', '-n', '1', VULNERABLE_CANDIDATE).split() != [VULNERABLE_CANDIDATE, VULNERABLE_PARENT]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], VULNERABLE_CANDIDATE]):
+            raise ValueError('Kids vulnerable candidate and checker must have exact sole parents')
+        pages = KIDS_PAGES | {'_includes/pages/home.html'}
+        if set(entries(VULNERABLE_PARENT, VULNERABLE_CANDIDATE)) != {('M', p) for p in pages | {GRAPHIC_SCRIPT}}:
+            raise ValueError('Kids vulnerable candidate must change exactly the four approved files')
+        if set(entries(VULNERABLE_CANDIDATE, 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', VULNERABLE_TEST)}:
+            raise ValueError('only checker and Kids vulnerable tests may change after candidate')
+        replacements = (('high&#8209;need', 'vulnerable'), ('high-need', 'vulnerable'), ('High-need', 'Vulnerable'),
+                        ('tienen grandes necesidades', 'son vulnerables'), ('tener grandes necesidades', 'ser vulnerable'),
+                        ('con grandes necesidades', 'vulnerables'), ('Grandes necesidades', 'Vulnerable'))
+        for name in pages:
+            data = blob(VULNERABLE_PARENT, name)
+            for before, after in replacements:
+                data = data.replace(before.encode(), after.encode())
+            if data != blob(VULNERABLE_CANDIDATE, name):
+                raise ValueError(f'{name}: only exact bilingual vocabulary substitutions allowed')
+        data = blob(VULNERABLE_PARENT, GRAPHIC_SCRIPT)
+        for before, after in (("other: 'Not counted as high-need'", "other: 'Not counted as vulnerable'"),
+                              ("other: 'No contado como de grandes necesidades'", "other: 'No contado como vulnerable'")):
+            before, after = before.encode(), after.encode()
+            if data.count(before) != 1:
+                raise ValueError('Kids vulnerable original graphic label mismatch')
+            data = data.replace(before, after, 1)
+        if data != blob(VULNERABLE_CANDIDATE, GRAPHIC_SCRIPT):
+            raise ValueError('Kids vulnerable script must change only the two approved labels')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
     expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REFRESH_CANDIDATE if require_refresh else MOBILE_CANDIDATE if require_mobile else REMOVAL_CANDIDATE if require_removal else NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REFRESH_TEST} if require_refresh else {MOBILE_TEST} if require_mobile else {REMOVAL_TEST} if require_removal else {NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
     if require_dec10:
         expected_paths = {p for _, p in entries(LETTER_DATES_BASE, DEC10_CANDIDATE)} | {DEC10_TEST}
         if len(expected_paths) != 61:
             raise ValueError('Kids Dec10 full inventory must contain exactly 61 paths')
+    if require_vulnerable:
+        expected_paths = {p for _, p in entries(LETTER_DATES_BASE, VULNERABLE_CANDIDATE)} | {VULNERABLE_TEST}
+        if len(expected_paths) != 62:
+            raise ValueError('Kids vulnerable full inventory must contain exactly 62 paths')
     if require_refresh and not require_dec10 and len(expected_paths) != 58:
         raise ValueError('Kids refresh full inventory must contain exactly 58 paths')
     if require_mobile and not require_refresh and len(expected_paths) != 57:
@@ -1705,7 +1769,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, DEC10_TEST if require_dec10 else REFRESH_TEST if require_refresh else MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, VULNERABLE_TEST if require_vulnerable else DEC10_TEST if require_dec10 else REFRESH_TEST if require_refresh else MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
         video_digests = {p: item[0] for p, item in NUMBERS_NEW_VIDEOS.items()} if require_numbers_new else ZIP_VIDEOS
@@ -1773,7 +1837,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact approved video size or digest mismatch')
         data = blob('HEAD', GRAPHIC_SCRIPT)
-        if (len(data), hashlib.sha256(data).hexdigest()) != ((DEC10_ASSETS[GRAPHIC_SCRIPT][1], DEC10_ASSETS[GRAPHIC_SCRIPT][0]) if require_dec10 else (4195, GRAPHIC_SCRIPT_DIGEST)):
+        if (len(data), hashlib.sha256(data).hexdigest()) != ((4176, 'c8e73cd2699aff7486b91d8c8fc4c2cd8a1dc82bdbe107742f71084cf55f26c6') if require_vulnerable else (DEC10_ASSETS[GRAPHIC_SCRIPT][1], DEC10_ASSETS[GRAPHIC_SCRIPT][0]) if require_dec10 else (4195, GRAPHIC_SCRIPT_DIGEST)):
             raise ValueError('Kids graphic script digest or size mismatch')
         if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b', data.decode('utf-8')):
             raise ValueError('Kids graphic script contains unapproved network or dynamic execution')
@@ -2742,6 +2806,8 @@ def main():
     ap.add_argument("--kids-refresh-preview-review-sha256", help="independently reviewed SHA-256 of the Kids revision record")
     ap.add_argument("--kids-dec10-preview-approval-file", help="private exact Kids Dec10 preview record")
     ap.add_argument("--kids-dec10-preview-review-sha256", help="independently reviewed SHA-256 of Kids Dec10 record")
+    ap.add_argument("--kids-vulnerable-preview-approval-file", help="private exact Kids vulnerable preview record")
+    ap.add_argument("--kids-vulnerable-preview-review-sha256", help="independently reviewed SHA-256 of Kids vulnerable record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2769,6 +2835,7 @@ def main():
     mobile_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', MOBILE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     refresh_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', REFRESH_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     dec10_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', DEC10_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
+    vulnerable_candidate = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', VULNERABLE_CANDIDATE, 'HEAD'], capture_output=True).returncode == 0
     numbers = False
     kids = False
     zip_preview = False
@@ -2781,8 +2848,9 @@ def main():
     mobile_preview = False
     refresh_preview = False
     dec10_preview = False
+    vulnerable_preview = False
     try:
-        if dec10_candidate or args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256 or refresh_candidate or args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256 or mobile_candidate or args.mobile_preview_approval_file or args.mobile_preview_review_sha256 or kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
+        if vulnerable_candidate or args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256 or dec10_candidate or args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256 or refresh_candidate or args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256 or mobile_candidate or args.mobile_preview_approval_file or args.mobile_preview_review_sha256 or kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
                 args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url,
@@ -2807,7 +2875,9 @@ def main():
                 args.kids_refresh_preview_approval_file, args.kids_refresh_preview_review_sha256,
                 refresh_candidate or bool(args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256),
                 args.kids_dec10_preview_approval_file, args.kids_dec10_preview_review_sha256,
-                dec10_candidate or bool(args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256))
+                dec10_candidate or bool(args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256),
+                args.kids_vulnerable_preview_approval_file, args.kids_vulnerable_preview_review_sha256,
+                vulnerable_candidate or bool(args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -2819,6 +2889,7 @@ def main():
             mobile_preview = mobile_candidate or bool(args.mobile_preview_approval_file or args.mobile_preview_review_sha256)
             refresh_preview = refresh_candidate or bool(args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256)
             dec10_preview = dec10_candidate or bool(args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256)
+            vulnerable_preview = vulnerable_candidate or bool(args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2842,6 +2913,8 @@ def main():
         if dec10_preview:
             warnings.append("Kids preview: three videos have missing caption tracks; claims remain unverified. Spanish links to English-language research decks; some source details may differ. No publication is authorized.")
             warnings.append("Kids preview: two exact approved videos exceed 5 MB; review playback and mobile data use. The exception does not apply to other media.")
+            if vulnerable_preview:
+                warnings.append("Kids preview: the unchanged supplied Dewey PDF still says high-need; web wording now says vulnerable.")
         elif refresh_preview:
             warnings.append("Kids preview: two English brief links remain placeholders; three videos have missing caption tracks; claims remain unverified. Spanish omits the briefs and some source details. No publication is authorized.")
             warnings.append("Kids preview: two exact approved videos exceed 5 MB; review playback and mobile data use. The exception does not apply to other media.")
@@ -3007,6 +3080,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if vulnerable_preview and status == 'A' and path == VULNERABLE_TEST:
+            changes.append(f"Scoped Kids vulnerable preview tests {verb}: {path}")
+            continue
         if dec10_preview and status == 'A' and path == DEC10_TEST:
             changes.append(f"Scoped Kids Dec10 preview tests {verb}: {path}")
             continue
