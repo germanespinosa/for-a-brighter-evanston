@@ -1,8 +1,8 @@
 /* Interactions for the supplied student-dot graphic; labels are fixed by locale. */
 (() => {
   const labels = {
-    en: { kingsley: 'Displaced from Kingsley last year', p504: '504 plan', iep: 'IEP', step: 'STEP program (students with autism)', lowinc: 'Low-income', homeless: 'Experiencing homelessness', twi: 'Two-Way Immersion (TWI) strand', el: 'English learner', other: 'Not counted as high-need', lw: 'Lincolnwood', dw: 'Dewey' },
-    es: { kingsley: 'Desplazado de Kingsley el año pasado', p504: 'Plan 504', iep: 'IEP', step: 'Programa STEP (estudiantes con autismo)', lowinc: 'Bajos ingresos', homeless: 'Sin vivienda estable', twi: 'Grupo de Inmersión Dual (TWI)', el: 'Aprendiendo inglés', other: 'No contado como de grandes necesidades', lw: 'Lincolnwood', dw: 'Dewey' }
+    en: { kingsley: 'Displaced from Kingsley last year', p504: '504 plan', iep: 'IEP', step: 'STEP special education program', lowinc: 'Low-income', homeless: 'Experiencing homelessness', twi: 'Two-Way Immersion (TWI) strand', el: 'English learner', other: 'Not counted as high-need', lw: 'Lincolnwood', dw: 'Dewey' },
+    es: { kingsley: 'Desplazado de Kingsley el año pasado', p504: 'Plan 504', iep: 'IEP', step: 'Programa STEP de educación especial', lowinc: 'Bajos ingresos', homeless: 'Sin vivienda estable', twi: 'Grupo de Inmersión Dual (TWI)', el: 'Aprendiendo inglés', other: 'No contado como de grandes necesidades', lw: 'Lincolnwood', dw: 'Dewey' }
   };
   const root = document.querySelector('.kids-article .hero-dots, .kids-home-box .hero-dots');
   if (!root) return;
