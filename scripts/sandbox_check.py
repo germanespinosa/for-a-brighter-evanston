@@ -1173,7 +1173,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       dec10_file=None, dec10_digest=None, require_dec10=False,
                       vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False,
                       fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False,
-                      dec14_file=None, dec14_digest=None, require_dec14=False):
+                      dec14_file=None, dec14_digest=None, require_dec14=False, historical_dec14=False):
+    # Evaluate the previous authorization against its immutable Git objects;
+    # the new stage independently checks every current working byte.
+    if historical_dec14 and (not require_dec14 or dec14_digest != '70fc9586b1a9c2cc04f88007fd8d665dcadfffd75e8851638d832193b67bb0a0'):
+        raise ValueError('historical Dec14 record pin mismatch')
+    eval_head = 'f31c292a2ab03eca8f7f55a5b2d0343962132733' if historical_dec14 else 'HEAD'
     if require_dec14:
         require_fullwidth = True
     if require_fullwidth:
@@ -1214,6 +1219,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         raise ValueError('historical Numbers provenance mismatch')
     def blob(rev, name):
         return subprocess.run(['git', '-C', str(ROOT), 'show', f'{rev}:{name}'], check=True, capture_output=True).stdout
+    def text_at_head(name):
+        return blob(eval_head, name).decode('utf-8') if historical_dec14 else (ROOT / name).read_text(encoding='utf-8')
     for historical, rev, allowed in ((old, NUMBERS_OLD_HEAD, {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}),
             (numbers, KIDS_OLD_HEAD, {NUMBERS_PAGE, NUMBERS_CSS, NUMBERS_CARD, LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, NUMBERS_TEST})):
         for name, expected in nov16_inventory(historical, allowed).items():
@@ -1563,10 +1570,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != source_digest
-            or record['checkout'] != str(ROOT.resolve())
+            or record['checkout'] != ('/home/german/fabian-workspaces/dec14-vote-preview-local' if historical_dec14 else str(ROOT.resolve()))
             or record['base_commit'] != (DEC14_LIVE if require_dec14 else DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
-            or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
-            or base != 'origin/main' or git('branch', '--show-current').strip() != ('review/dec14-vote-preview-local' if require_dec14 else 'sandbox/home-hearings-resources' if require_fullwidth else 'kids-vulnerable-bilingual' if require_vulnerable else 'kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
+            or record['head_commit'] != git('rev-parse', '--verify', eval_head + '^{commit}').strip()
+            or base != 'origin/main' or (not historical_dec14 and git('branch', '--show-current').strip() != ('review/dec14-vote-preview-local' if require_dec14 else 'sandbox/home-hearings-resources' if require_fullwidth else 'kids-vulnerable-bilingual' if require_vulnerable else 'kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging'))):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
     if require_dec14 and (record['candidate_tree'] != DEC14_TREE or record['deletions'] != sorted(DEC14_OLD_ICS)):
         raise ValueError('Dec14 record tree or deleted-file inventory mismatch')
@@ -1574,12 +1581,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']):
         raise ValueError('origin fetch or push URL mismatch')
     if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (DEC14_LIVE if require_dec14 else DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE)
-            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+            or (not historical_dec14 and git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (DEC14_LIVE if require_dec14 else DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE))
+            or git('merge-base', DEC14_LIVE if historical_dec14 else 'origin/main', eval_head).strip() != LETTER_DATES_BASE):
         raise ValueError('Kids origin or base mismatch')
     for earlier, later in ((LETTER_DATES_HOSTED, LETTER_DATES_BASE), (LETTER_DATES_CANDIDATE, NUMBERS_OLD_HEAD),
                            (NUMBERS_OLD_HEAD, NUMBERS_HEAD), (NUMBERS_HEAD, KIDS_OLD_HEAD),
-                           (KIDS_OLD_HEAD, KIDS_CANDIDATE), (KIDS_CANDIDATE, 'HEAD')):
+                           (KIDS_OLD_HEAD, KIDS_CANDIDATE), (KIDS_CANDIDATE, eval_head)):
         if git('merge-base', earlier, later).strip() != earlier:
             raise ValueError('Kids ancestry mismatch')
     if sandbox_url:
@@ -1587,19 +1594,19 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         if (url.scheme != 'https' or url.netloc != 'forabrighterevanston.org'
                 or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment):
             raise ValueError('Kids sandbox URL mismatch')
-    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+    if not historical_dec14 and (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
             or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
             or any(not x.startswith('H ') for x in git('ls-files', '-v', '-z').split('\0') if x)):
         raise ValueError('Kids requires a clean checkout without ignored files or hidden index flags')
     candidate = entries(KIDS_OLD_HEAD, KIDS_CANDIDATE)
     if len(candidate) != len(KIDS_ENTRIES) or set(candidate) != KIDS_ENTRIES:
         raise ValueError('Kids candidate inventory mismatch')
-    later = entries(KIDS_CANDIDATE, HEADLINE_OLD_HEAD if (require_headline or require_zip or require_revision) else 'HEAD')
+    later = entries(KIDS_CANDIDATE, HEADLINE_OLD_HEAD if (require_headline or require_zip or require_revision) else eval_head)
     if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', KIDS_TEST)}:
         raise ValueError('only checker and Kids tests may change after candidate')
     if require_headline or require_zip or require_revision:
         if (git('rev-parse', HEADLINE_CANDIDATE + '^').strip() != HEADLINE_OLD_HEAD
-                or git('rev-parse', (ZIP_OLD_HEAD if (require_zip or require_revision) else 'HEAD') + '^').strip() != HEADLINE_CANDIDATE):
+                or git('rev-parse', (ZIP_OLD_HEAD if (require_zip or require_revision) else eval_head) + '^').strip() != HEADLINE_CANDIDATE):
             raise ValueError('headline candidate and checker must be direct children')
         revised = entries(HEADLINE_OLD_HEAD, HEADLINE_CANDIDATE)
         if len(revised) != 2 or set(revised) != {('M', name) for name in KIDS_PAGES}:
@@ -1609,23 +1616,23 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             before, after = before.encode('utf-8'), after.encode('utf-8')
             if old_bytes.count(before) != 1 or blob(HEADLINE_CANDIDATE, name) != old_bytes.replace(before, after, 1):
                 raise ValueError(f'{name}: headline must be the exact approved substitution')
-        later = entries(HEADLINE_CANDIDATE, ZIP_OLD_HEAD if (require_zip or require_revision) else 'HEAD')
+        later = entries(HEADLINE_CANDIDATE, ZIP_OLD_HEAD if (require_zip or require_revision) else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('M', KIDS_TEST)}:
             raise ValueError('only checker and Kids tests may change after headline candidate')
     if require_zip or require_revision:
         if (git('rev-parse', ZIP_CANDIDATE + '^').strip() != ZIP_OLD_HEAD
-                or git('rev-parse', (REVISION_OLD_HEAD if require_revision else 'HEAD') + '^').strip() != ZIP_CANDIDATE):
+                or git('rev-parse', (REVISION_OLD_HEAD if require_revision else eval_head) + '^').strip() != ZIP_CANDIDATE):
             raise ValueError('ZIP candidate and checker must be direct children')
         revised = entries(ZIP_OLD_HEAD, ZIP_CANDIDATE)
         if len(revised) != len(ZIP_ENTRIES) or set(revised) != ZIP_ENTRIES:
             raise ValueError('ZIP candidate must contain exactly the eight approved paths')
-        later = entries(ZIP_CANDIDATE, REVISION_OLD_HEAD if require_revision else 'HEAD')
+        later = entries(ZIP_CANDIDATE, REVISION_OLD_HEAD if require_revision else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', ZIP_TEST)}:
             raise ValueError('only checker and ZIP tests may change after ZIP candidate')
     if require_revision:
         if (git('rev-parse', REVISION_ALERT_HEAD + '^').strip() != REVISION_OLD_HEAD
                 or git('rev-parse', REVISION_CANDIDATE + '^').strip() != REVISION_ALERT_HEAD
-                or git('rev-list', '--parents', '-n', '1', GRAPHIC_OLD_HEAD if require_graphic else 'HEAD').split() != [GRAPHIC_OLD_HEAD if require_graphic else record['head_commit'], REVISION_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', GRAPHIC_OLD_HEAD if require_graphic else eval_head).split() != [GRAPHIC_OLD_HEAD if require_graphic else record['head_commit'], REVISION_CANDIDATE]):
             raise ValueError('revision chain must use exact direct parents')
         if entries(REVISION_OLD_HEAD, REVISION_ALERT_HEAD) != [('M', REVISION_ALERT)]:
             raise ValueError('alert commit must change exactly the approved template')
@@ -1640,53 +1647,53 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         if (hashlib.sha256(after).hexdigest() != REVISION_ARTICLE_DIGEST or len(changes) != 5
                 or any(tag != 'replace' or a2 - a1 != 1 or b2 - b1 != 1 for tag, a1, a2, b1, b2 in changes)):
             raise ValueError('Numbers revision must be the exact five approved line substitutions')
-        later = entries(REVISION_CANDIDATE, GRAPHIC_OLD_HEAD if require_graphic else 'HEAD')
+        later = entries(REVISION_CANDIDATE, GRAPHIC_OLD_HEAD if require_graphic else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REVISION_TEST)}:
             raise ValueError('only checker and revision tests may change after revision candidate')
     if require_graphic:
         if (git('rev-list', '--parents', '-n', '1', GRAPHIC_CANDIDATE).split() != [GRAPHIC_CANDIDATE, GRAPHIC_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', ENROLLMENT_OLD_HEAD if require_enrollment else 'HEAD').split() != [ENROLLMENT_OLD_HEAD if require_enrollment else record['head_commit'], GRAPHIC_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', ENROLLMENT_OLD_HEAD if require_enrollment else eval_head).split() != [ENROLLMENT_OLD_HEAD if require_enrollment else record['head_commit'], GRAPHIC_CANDIDATE]):
             raise ValueError('Kids graphic candidate and checker must have exact sole parents')
         revised = entries(GRAPHIC_OLD_HEAD, GRAPHIC_CANDIDATE)
         if len(revised) != 11 or set(revised) != GRAPHIC_ENTRIES:
             raise ValueError('Kids graphic candidate must contain exactly the 11 approved paths')
-        later = entries(GRAPHIC_CANDIDATE, ENROLLMENT_OLD_HEAD if require_enrollment else 'HEAD')
+        later = entries(GRAPHIC_CANDIDATE, ENROLLMENT_OLD_HEAD if require_enrollment else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', GRAPHIC_TEST)}:
             raise ValueError('only checker and Kids graphic tests may change after graphic candidate')
     if require_enrollment:
         if (git('rev-list', '--parents', '-n', '1', ENROLLMENT_CANDIDATE).split() != [ENROLLMENT_CANDIDATE, ENROLLMENT_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_OLD_HEAD if require_numbers_new else 'HEAD').split() != [NUMBERS_NEW_OLD_HEAD if require_numbers_new else record['head_commit'], ENROLLMENT_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_OLD_HEAD if require_numbers_new else eval_head).split() != [NUMBERS_NEW_OLD_HEAD if require_numbers_new else record['head_commit'], ENROLLMENT_CANDIDATE]):
             raise ValueError('Enrollment candidate and checker must have exact sole parents')
         revised = entries(ENROLLMENT_OLD_HEAD, ENROLLMENT_CANDIDATE)
         if len(revised) != 7 or set(revised) != ENROLLMENT_ENTRIES:
             raise ValueError('Enrollment candidate must contain exactly the seven approved paths')
-        later = entries(ENROLLMENT_CANDIDATE, NUMBERS_NEW_OLD_HEAD if require_numbers_new else 'HEAD')
+        later = entries(ENROLLMENT_CANDIDATE, NUMBERS_NEW_OLD_HEAD if require_numbers_new else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', ENROLLMENT_TEST)}:
             raise ValueError('only checker and Enrollment tests may change after candidate')
     if require_numbers_new:
         if (git('rev-list', '--parents', '-n', '1', NUMBERS_NEW_CANDIDATE).split() != [NUMBERS_NEW_CANDIDATE, NUMBERS_NEW_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', NUMBERS_HOME_OLD_HEAD if require_numbers_home else 'HEAD').split() != [NUMBERS_HOME_OLD_HEAD if require_numbers_home else record['head_commit'], NUMBERS_NEW_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', NUMBERS_HOME_OLD_HEAD if require_numbers_home else eval_head).split() != [NUMBERS_HOME_OLD_HEAD if require_numbers_home else record['head_commit'], NUMBERS_NEW_CANDIDATE]):
             raise ValueError('Numbers new revision candidate and checker must have exact sole parents')
         revised = entries(NUMBERS_NEW_OLD_HEAD, NUMBERS_NEW_CANDIDATE)
         if len(revised) != 5 or set(revised) != NUMBERS_NEW_ENTRIES:
             raise ValueError('Numbers new revision candidate must contain exactly five approved paths')
-        later = entries(NUMBERS_NEW_CANDIDATE, NUMBERS_HOME_OLD_HEAD if require_numbers_home else 'HEAD')
+        later = entries(NUMBERS_NEW_CANDIDATE, NUMBERS_HOME_OLD_HEAD if require_numbers_home else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_NEW_TEST)}:
             raise ValueError('only checker and Numbers new revision tests may change after candidate')
     if require_numbers_home:
         if (git('rev-list', '--parents', '-n', '1', NUMBERS_HOME_CANDIDATE).split() != [NUMBERS_HOME_CANDIDATE, NUMBERS_HOME_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', REMOVAL_OLD_HEAD if require_removal else 'HEAD').split() != [REMOVAL_OLD_HEAD if require_removal else record['head_commit'], NUMBERS_HOME_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', REMOVAL_OLD_HEAD if require_removal else eval_head).split() != [REMOVAL_OLD_HEAD if require_removal else record['head_commit'], NUMBERS_HOME_CANDIDATE]):
             raise ValueError('Numbers home candidate and checker must have exact sole parents')
         revised = entries(NUMBERS_HOME_OLD_HEAD, NUMBERS_HOME_CANDIDATE)
         if len(revised) != 5 or set(revised) != NUMBERS_HOME_ENTRIES:
             raise ValueError('Numbers home candidate must contain exactly five approved paths')
-        later = entries(NUMBERS_HOME_CANDIDATE, REMOVAL_OLD_HEAD if require_removal else 'HEAD')
+        later = entries(NUMBERS_HOME_CANDIDATE, REMOVAL_OLD_HEAD if require_removal else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_HOME_TEST)}:
             raise ValueError('only checker and Numbers home tests may change after candidate')
     if require_removal:
         if (git('rev-list', '--parents', '-n', '1', REMOVAL_CONTENT_BASE).split() != [REMOVAL_CONTENT_BASE, REMOVAL_OLD_HEAD]
                 or git('rev-list', '--parents', '-n', '1', REMOVAL_CANDIDATE).split() != [REMOVAL_CANDIDATE, REMOVAL_CONTENT_BASE]
-                or git('rev-list', '--parents', '-n', '1', MOBILE_OLD_HEAD if require_mobile else 'HEAD').split() != [MOBILE_OLD_HEAD if require_mobile else record['head_commit'], REMOVAL_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', MOBILE_OLD_HEAD if require_mobile else eval_head).split() != [MOBILE_OLD_HEAD if require_mobile else record['head_commit'], REMOVAL_CANDIDATE]):
             raise ValueError('Kids home removal candidate and checker must have exact sole parents')
         revised = entries(REMOVAL_OLD_HEAD, REMOVAL_CONTENT_BASE)
         if len(revised) != 2 or set(revised) != {('M', NUMBERS_HOME_TEMPLATE), ('M', NUMBERS_PAGE)}:
@@ -1726,16 +1733,16 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                 or b'<div class="kids-home-box" id="kids-home-box">' not in b''.join(old_home[changes[1][1]:changes[1][2]])
                 or b'kids-home-box' in new_home):
             raise ValueError('Home template must remove only the Kids feature and its stylesheet link')
-        later = entries(REMOVAL_CANDIDATE, MOBILE_OLD_HEAD if require_mobile else 'HEAD')
+        later = entries(REMOVAL_CANDIDATE, MOBILE_OLD_HEAD if require_mobile else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REMOVAL_TEST)}:
             raise ValueError('only checker and Kids home removal tests may change after candidate')
     if require_mobile:
         if (git('rev-list', '--parents', '-n', '1', MOBILE_CANDIDATE).split() != [MOBILE_CANDIDATE, MOBILE_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', REFRESH_OLD_HEAD if require_refresh else 'HEAD').split() != [REFRESH_OLD_HEAD if require_refresh else record['head_commit'], MOBILE_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', REFRESH_OLD_HEAD if require_refresh else eval_head).split() != [REFRESH_OLD_HEAD if require_refresh else record['head_commit'], MOBILE_CANDIDATE]):
             raise ValueError('mobile candidate and checker must have exact sole parents')
         if set(entries(MOBILE_OLD_HEAD, MOBILE_CANDIDATE)) != {('M', p) for p in MOBILE_ASSETS} or len(entries(MOBILE_OLD_HEAD, MOBILE_CANDIDATE)) != 5:
             raise ValueError('mobile candidate must change exactly the five approved files')
-        if set(entries(MOBILE_CANDIDATE, REFRESH_OLD_HEAD if require_refresh else 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', MOBILE_TEST)} or len(entries(MOBILE_CANDIDATE, REFRESH_OLD_HEAD if require_refresh else 'HEAD')) != 2:
+        if set(entries(MOBILE_CANDIDATE, REFRESH_OLD_HEAD if require_refresh else eval_head)) != {('M', LETTER_DATES_CHECKER), ('A', MOBILE_TEST)} or len(entries(MOBILE_CANDIDATE, REFRESH_OLD_HEAD if require_refresh else eval_head)) != 2:
             raise ValueError('only checker and mobile tests may change after the mobile candidate')
         for name, (digest, size) in MOBILE_ASSETS.items():
             data = blob(MOBILE_CANDIDATE, name)
@@ -1754,12 +1761,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_refresh:
         if (git('rev-parse', REFRESH_CANDIDATE + '^{tree}').strip() != REFRESH_TREE
                 or git('rev-list', '--parents', '-n', '1', REFRESH_CANDIDATE).split() != [REFRESH_CANDIDATE, REFRESH_OLD_HEAD]
-                or git('rev-list', '--parents', '-n', '1', DEC10_PARENT if require_dec10 else 'HEAD').split() != [DEC10_PARENT if require_dec10 else record['head_commit'], REFRESH_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', DEC10_PARENT if require_dec10 else eval_head).split() != [DEC10_PARENT if require_dec10 else record['head_commit'], REFRESH_CANDIDATE]):
             raise ValueError('Kids refresh candidate tree and checker must have exact sole parents')
         revised = entries(REFRESH_OLD_HEAD, REFRESH_CANDIDATE)
         if len(revised) != 5 or set(revised) != {('M', p) for p in REFRESH_ASSETS}:
             raise ValueError('Kids refresh candidate must change exactly the five approved files')
-        later = entries(REFRESH_CANDIDATE, DEC10_PARENT if require_dec10 else 'HEAD')
+        later = entries(REFRESH_CANDIDATE, DEC10_PARENT if require_dec10 else eval_head)
         if len(later) != 2 or set(later) != {('M', LETTER_DATES_CHECKER), ('A', REFRESH_TEST)}:
             raise ValueError('only checker and Kids refresh tests may change after candidate')
         for name, (expected, size) in REFRESH_ASSETS.items():
@@ -1769,12 +1776,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_dec10:
         if (git('rev-parse', DEC10_CANDIDATE + '^{tree}').strip() != DEC10_TREE
                 or git('rev-list', '--parents', '-n', '1', DEC10_CANDIDATE).split() != [DEC10_CANDIDATE, DEC10_PARENT]
-                or git('rev-list', '--parents', '-n', '1', VULNERABLE_PARENT if require_vulnerable else 'HEAD').split() != [VULNERABLE_PARENT if require_vulnerable else record['head_commit'], DEC10_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', VULNERABLE_PARENT if require_vulnerable else eval_head).split() != [VULNERABLE_PARENT if require_vulnerable else record['head_commit'], DEC10_CANDIDATE]):
             raise ValueError('Kids Dec10 content and checker must have exact sole parents')
         expected = {('M', p) for p in DEC10_ASSETS if not p.startswith('assets/files/')} | {('A', p) for p in DEC10_ASSETS if p.startswith('assets/files/')}
         if set(entries(DEC10_PARENT, DEC10_CANDIDATE)) != expected or len(entries(DEC10_PARENT, DEC10_CANDIDATE)) != 6:
             raise ValueError('Kids Dec10 candidate inventory mismatch')
-        later = entries(DEC10_CANDIDATE, VULNERABLE_PARENT if require_vulnerable else 'HEAD')
+        later = entries(DEC10_CANDIDATE, VULNERABLE_PARENT if require_vulnerable else eval_head)
         if set(later) != {('M', LETTER_DATES_CHECKER), ('A', DEC10_TEST)} or len(later) != 2:
             raise ValueError('only checker and Kids Dec10 tests may change after candidate')
         for name, (expected_digest, size) in DEC10_ASSETS.items():
@@ -1792,12 +1799,12 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_vulnerable:
         if (git('rev-parse', VULNERABLE_CANDIDATE + '^{tree}').strip() != VULNERABLE_TREE
                 or git('rev-list', '--parents', '-n', '1', VULNERABLE_CANDIDATE).split() != [VULNERABLE_CANDIDATE, VULNERABLE_PARENT]
-                or git('rev-list', '--parents', '-n', '1', FULLWIDTH_PARENT if require_fullwidth else 'HEAD').split() != [FULLWIDTH_PARENT if require_fullwidth else record['head_commit'], VULNERABLE_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', FULLWIDTH_PARENT if require_fullwidth else eval_head).split() != [FULLWIDTH_PARENT if require_fullwidth else record['head_commit'], VULNERABLE_CANDIDATE]):
             raise ValueError('Kids vulnerable candidate and checker must have exact sole parents')
         pages = KIDS_PAGES | {'_includes/pages/home.html'}
         if set(entries(VULNERABLE_PARENT, VULNERABLE_CANDIDATE)) != {('M', p) for p in pages | {GRAPHIC_SCRIPT}}:
             raise ValueError('Kids vulnerable candidate must change exactly the four approved files')
-        if set(entries(VULNERABLE_CANDIDATE, FULLWIDTH_PARENT if require_fullwidth else 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', VULNERABLE_TEST)}:
+        if set(entries(VULNERABLE_CANDIDATE, FULLWIDTH_PARENT if require_fullwidth else eval_head)) != {('M', LETTER_DATES_CHECKER), ('A', VULNERABLE_TEST)}:
             raise ValueError('only checker and Kids vulnerable tests may change after candidate')
         replacements = (('high&#8209;need', 'vulnerable'), ('high-need', 'vulnerable'), ('High-need', 'Vulnerable'),
                         ('tienen grandes necesidades', 'son vulnerables'), ('tener grandes necesidades', 'ser vulnerable'),
@@ -1820,11 +1827,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_fullwidth:
         if (git('rev-parse', FULLWIDTH_CANDIDATE + '^{tree}').strip() != FULLWIDTH_TREE
                 or git('rev-list', '--parents', '-n', '1', FULLWIDTH_CANDIDATE).split() != [FULLWIDTH_CANDIDATE, FULLWIDTH_PARENT]
-                or git('rev-list', '--parents', '-n', '1', DEC14_HOSTED if require_dec14 else 'HEAD').split() != [DEC14_HOSTED if require_dec14 else record['head_commit'], FULLWIDTH_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', DEC14_HOSTED if require_dec14 else eval_head).split() != [DEC14_HOSTED if require_dec14 else record['head_commit'], FULLWIDTH_CANDIDATE]):
             raise ValueError('full-width candidate and checker must have exact sole parents')
         if set(entries(FULLWIDTH_PARENT, FULLWIDTH_CANDIDATE)) != {('M', p) for p in FULLWIDTH_ASSETS} or len(entries(FULLWIDTH_PARENT, FULLWIDTH_CANDIDATE)) != 2:
             raise ValueError('full-width candidate must change exactly the two approved stylesheets')
-        if set(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', FULLWIDTH_TEST)} or len(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else 'HEAD')) != 2:
+        if set(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else eval_head)) != {('M', LETTER_DATES_CHECKER), ('A', FULLWIDTH_TEST)} or len(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else eval_head)) != 2:
             raise ValueError('only checker and full-width tests may change after candidate')
         for name, expected in FULLWIDTH_ASSETS.items():
             old_css = blob(FULLWIDTH_PARENT, name)
@@ -1839,11 +1846,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_dec14:
         if (git('rev-parse', DEC14_CANDIDATE + '^{tree}').strip() != DEC14_TREE
                 or git('rev-list', '--parents', '-n', '1', DEC14_CANDIDATE).split() != [DEC14_CANDIDATE, DEC14_HOSTED]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], DEC14_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', eval_head).split() != [record['head_commit'], DEC14_CANDIDATE]):
             raise ValueError('Dec14 content and checker require exact trees and sole parents')
         if set(entries(DEC14_HOSTED, DEC14_CANDIDATE)) != DEC14_ENTRIES or len(entries(DEC14_HOSTED, DEC14_CANDIDATE)) != len(DEC14_ENTRIES):
             raise ValueError('Dec14 sandbox content inventory mismatch')
-        if set(entries(DEC14_CANDIDATE, 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', DEC14_TEST)} or len(entries(DEC14_CANDIDATE, 'HEAD')) != 2:
+        if set(entries(DEC14_CANDIDATE, eval_head)) != {('M', LETTER_DATES_CHECKER), ('A', DEC14_TEST)} or len(entries(DEC14_CANDIDATE, eval_head)) != 2:
             raise ValueError('only checker and Dec14 test may follow content')
         for name, digest in {**DEC14_CARDS, **DEC14_CALENDARS, DEC14_CALENDAR_INCLUDE: 'e505625eb0bbdb71af657e243d8b8b7670be642b491b218954fce350c14fe4cb'}.items():
             if hashlib.sha256(blob(DEC14_CANDIDATE, name)).hexdigest() != digest:
@@ -1869,9 +1876,9 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             raise ValueError('cannot verify current remote refs') from error
-        if set(remote) != {DEC14_LIVE + '\trefs/heads/main', DEC14_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+        if set(remote) != ({'8bdf5faff5086487da29ce9ea80bdd9f24d628d1\trefs/heads/main', eval_head + '\trefs/heads/sandbox/home-hearings-resources'} if historical_dec14 else {DEC14_LIVE + '\trefs/heads/main', DEC14_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}):
             raise ValueError('current remote main or hosted sandbox changed')
-    all_changes = entries(LETTER_DATES_BASE, 'HEAD')
+    all_changes = entries(LETTER_DATES_BASE, eval_head)
     expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REFRESH_CANDIDATE if require_refresh else MOBILE_CANDIDATE if require_mobile else REMOVAL_CANDIDATE if require_removal else NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REFRESH_TEST} if require_refresh else {MOBILE_TEST} if require_mobile else {REMOVAL_TEST} if require_removal else {NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
     if require_dec10:
         expected_paths = {p for _, p in entries(LETTER_DATES_BASE, DEC10_CANDIDATE)} | {DEC10_TEST}
@@ -1911,16 +1918,16 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         raise ValueError('full changed inventory mismatch')
     approved = nov16_inventory(record, expected_paths)
     tracked = []
-    for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
+    for entry in git('ls-tree', '-r', '-z', eval_head).split('\0'):
         if not entry:
             continue
         metadata, name = entry.split('\t', 1)
         target = ROOT / name
-        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
-                or not target.is_file() or target.stat().st_mode & 0o111):
+        if (not metadata.startswith('100644 blob ') or (not historical_dec14 and (any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111))):
             raise ValueError(f'{name}: tracked files must be regular and non-executable')
         tracked.append((metadata.split()[2], name))
-    if require_revision:
+    if require_revision and not historical_dec14:
         request = ''.join(oid + '\n' for oid, _ in tracked).encode('ascii')
         result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=request, capture_output=True, check=True)
         contents = BytesIO(result.stdout)
@@ -1932,8 +1939,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             if contents.read(1) != b'\n' or (ROOT / name).read_bytes() != data:
                 raise ValueError(f'{name}: tracked working bytes differ from committed blob')
     for name, expected in approved.items():
-        data = blob('HEAD', name)
-        if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
+        data = blob(eval_head, name)
+        if hashlib.sha256(data).hexdigest() != expected or (not historical_dec14 and (ROOT / name).read_bytes() != data):
             raise ValueError(f'{name}: record, committed and working bytes differ')
         if name not in {LETTER_DATES_CHECKER, DEC14_TEST if require_dec14 else FULLWIDTH_TEST if require_fullwidth else VULNERABLE_TEST if require_vulnerable else DEC10_TEST if require_dec10 else REFRESH_TEST if require_refresh else MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
@@ -1943,9 +1950,9 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             video_digests[MOBILE_VIDEO] = MOBILE_ASSETS[MOBILE_VIDEO][0]
         for name, media_digest in {**video_digests, **ZIP_POSTERS}.items():
             target = ROOT / name
-            if target.stat().st_size > MEDIA_MAX_BYTES or hashlib.sha256(blob('HEAD', name)).hexdigest() != media_digest:
+            if len(blob(eval_head, name)) > MEDIA_MAX_BYTES or hashlib.sha256(blob(eval_head, name)).hexdigest() != media_digest:
                 raise ValueError(f'{name}: exact media digest or 5 MB limit mismatch')
-        problem = zip_video_problem((ROOT / NUMBERS_PAGE).read_text(encoding='utf-8'))
+        problem = zip_video_problem(text_at_head(NUMBERS_PAGE))
         if problem:
             raise ValueError(f'{NUMBERS_PAGE}: {problem}')
     if require_numbers_new:
@@ -1954,15 +1961,15 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                 expected_digest, size = MOBILE_ASSETS[MOBILE_VIDEO]
             if require_numbers_home and name == NUMBERS_HOME_MOLLY:
                 expected_digest, size = NUMBERS_HOME_ASSETS[NUMBERS_HOME_MOLLY]
-            data = blob('HEAD', name)
+            data = blob(eval_head, name)
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact Numbers new revision asset size or digest mismatch')
     if require_numbers_home:
         for name, (expected_digest, size) in NUMBERS_HOME_ASSETS.items():
-            data = blob(NUMBERS_HOME_CANDIDATE if require_removal and name == NUMBERS_HOME_TEMPLATE else FULLWIDTH_PARENT if require_fullwidth and name == NUMBERS_HOME_CSS else 'HEAD', name)
+            data = blob(NUMBERS_HOME_CANDIDATE if require_removal and name == NUMBERS_HOME_TEMPLATE else FULLWIDTH_PARENT if require_fullwidth and name == NUMBERS_HOME_CSS else eval_head, name)
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact Numbers home asset size or digest mismatch')
-        problem = scoped_css_problem(blob(FULLWIDTH_PARENT, NUMBERS_HOME_CSS).decode('utf-8') if require_fullwidth else (ROOT / NUMBERS_HOME_CSS).read_text(encoding='utf-8'), '.hb598', prefix=True)
+        problem = scoped_css_problem(blob(FULLWIDTH_PARENT, NUMBERS_HOME_CSS).decode('utf-8') if require_fullwidth else text_at_head(NUMBERS_HOME_CSS), '.hb598', prefix=True)
         if problem:
             raise ValueError(f'{NUMBERS_HOME_CSS}: {problem}')
         old_home = blob(NUMBERS_HOME_OLD_HEAD, NUMBERS_HOME_TEMPLATE)
@@ -1970,57 +1977,57 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         end = b'</section>\n\n<section class="cx-section cx-section--navy cx-grid-bg"'
         replacement = b'</section>{% else %}{% include home-598.html %}{% endif %}\n\n<section class="cx-section cx-section--navy cx-grid-bg"'
         if (old_home.count(start) != 1 or not old_home.count(end)
-                or old_home.replace(start, b'{% if es %}' + start, 1).replace(end, replacement, 1) != blob(NUMBERS_HOME_CANDIDATE if require_removal else 'HEAD', NUMBERS_HOME_TEMPLATE)):
+                or old_home.replace(start, b'{% if es %}' + start, 1).replace(end, replacement, 1) != blob(NUMBERS_HOME_CANDIDATE if require_removal else eval_head, NUMBERS_HOME_TEMPLATE)):
             raise ValueError('Numbers home must retain the Spanish box and add the English-only box after Kids')
         home_refs, css_refs = set(), set()
-        for name in git('ls-files', '-z').split('\0'):
+        for name in (git('ls-tree', '-r', '--name-only', '-z', eval_head) if historical_dec14 else git('ls-files', '-z')).split('\0'):
             if name.endswith(('.html', '.md', '.liquid', '.markdown')):
-                text = (ROOT / name).read_text(encoding='utf-8')
+                text = text_at_head(name)
                 if 'include home-598.html' in text: home_refs.add(name)
                 if 'home-598.css' in text: css_refs.add(name)
         if home_refs != {NUMBERS_HOME_TEMPLATE} or css_refs != {NUMBERS_HOME_INCLUDE}:
             raise ValueError('Numbers home include or stylesheet used outside the approved home box')
-    if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
+    if hashlib.sha256(blob(eval_head, KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
         raise ValueError('Kids PDF digest mismatch')
     for name in (NUMBERS_CARD, LETTER_DATES_SCRIPT, NUMBERS_TEST, LETTER_DATES_TEST):
         if require_dec14 and name == LETTER_DATES_SCRIPT:
             continue  # exact two replacements checked against the hosted blob above
-        if blob('HEAD', name) != blob(KIDS_OLD_HEAD, name):
+        if blob(eval_head, name) != blob(KIDS_OLD_HEAD, name):
             raise ValueError(f'{name}: held preview bytes changed')
     for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
-        problem = scoped_css_problem((ROOT / name).read_text(encoding='utf-8'), scope, prefix=prefix)
+        problem = scoped_css_problem(text_at_head(name), scope, prefix=prefix)
         if problem:
             raise ValueError(f'{name}: {problem}')
     uses = set()
-    for name in git('ls-files', '-z').split('\0'):
+    for name in (git('ls-tree', '-r', '--name-only', '-z', eval_head) if historical_dec14 else git('ls-files', '-z')).split('\0'):
         if name.endswith(('.html', '.md')):
-            fm = parse_front_matter(split_front_matter((ROOT / name).read_text(encoding='utf-8'))[0])
+            fm = parse_front_matter(split_front_matter(text_at_head(name))[0])
             if fm.get('css') == 'kids-overlooked.css':
                 uses.add(name)
     if uses != KIDS_PAGES:
         raise ValueError('Kids CSS must load on exactly the two approved pages')
     if require_graphic:
         for name, (expected_digest, size, _) in GRAPHIC_VIDEOS.items():
-            data = blob('HEAD', name)
+            data = blob(eval_head, name)
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact approved video size or digest mismatch')
-        data = blob('HEAD', GRAPHIC_SCRIPT)
+        data = blob(eval_head, GRAPHIC_SCRIPT)
         if (len(data), hashlib.sha256(data).hexdigest()) != ((4176, 'c8e73cd2699aff7486b91d8c8fc4c2cd8a1dc82bdbe107742f71084cf55f26c6') if require_vulnerable else (DEC10_ASSETS[GRAPHIC_SCRIPT][1], DEC10_ASSETS[GRAPHIC_SCRIPT][0]) if require_dec10 else (4195, GRAPHIC_SCRIPT_DIGEST)):
             raise ValueError('Kids graphic script digest or size mismatch')
         if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b', data.decode('utf-8')):
             raise ValueError('Kids graphic script contains unapproved network or dynamic execution')
-        problem = scoped_css_problem(blob(FULLWIDTH_PARENT, GRAPHIC_CSS).decode('utf-8') if require_fullwidth else (ROOT / GRAPHIC_CSS).read_text(encoding='utf-8'), '.kids-home-box')
+        problem = scoped_css_problem(blob(FULLWIDTH_PARENT, GRAPHIC_CSS).decode('utf-8') if require_fullwidth else text_at_head(GRAPHIC_CSS), '.kids-home-box')
         if problem:
             raise ValueError(f'{GRAPHIC_CSS}: {problem}')
         for page in KIDS_PAGES:
-            problem = graphic_video_problem((ROOT / page).read_text(encoding='utf-8'))
+            problem = graphic_video_problem(text_at_head(page))
             if problem:
                 raise ValueError(f'{page}: {problem}')
         script_uses, home_includes, css_uses = set(), set(), set()
-        for name in git('ls-files', '-z').split('\0'):
+        for name in (git('ls-tree', '-r', '--name-only', '-z', eval_head) if historical_dec14 else git('ls-files', '-z')).split('\0'):
             if not name.endswith(('.html', '.md', '.liquid', '.markdown')):
                 continue
-            text = (ROOT / name).read_text(encoding='utf-8')
+            text = text_at_head(name)
             if 'kids-overlooked-graphic.js' in text:
                 script_uses.add(name)
                 fm = parse_front_matter(split_front_matter(text)[0])
@@ -2034,30 +2041,30 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         if script_uses != KIDS_PAGES | GRAPHIC_HOMES or home_includes != GRAPHIC_HOMES or css_uses != (set() if require_removal and not require_refresh else {'_includes/pages/home.html'}):
             raise ValueError('Kids graphic script or home-box stylesheet loads outside the four approved routes')
         link = '<link rel="stylesheet" href="{{ \'/assets/css/kids-home-box.css\' | relative_url }}">'
-        if (ROOT / '_includes/pages/home.html').read_text(encoding='utf-8').count(link) != (0 if require_removal and not require_refresh else 1):
+        if text_at_head('_includes/pages/home.html').count(link) != (0 if require_removal and not require_refresh else 1):
             raise ValueError('Kids home-box stylesheet link differs from the exact approved link')
     if require_enrollment:
         for name, (expected_digest, size) in ENROLLMENT_ASSETS.items():
-            data = blob('HEAD', name)
+            data = blob(eval_head, name)
             if len(data) != size or hashlib.sha256(data).hexdigest() != expected_digest:
                 raise ValueError(f'{name}: exact Enrollment asset size or digest mismatch')
-        css = (ROOT / ENROLLMENT_CSS).read_text(encoding='utf-8')
+        css = text_at_head(ENROLLMENT_CSS)
         problem = scoped_css_problem(css, '.enrollment-article')
         if problem or re.search(r'\burl\s*\(', css, re.I):
             raise ValueError(f'{ENROLLMENT_CSS}: {problem or "URLs are not allowed"}')
-        script = (ROOT / ENROLLMENT_SCRIPT).read_text(encoding='utf-8')
+        script = text_at_head(ENROLLMENT_SCRIPT)
         if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:document\.write|document\.cookie|location)\b|(?:https?:)?//|createElement\s*\(\s*[\'"]form', script, re.I):
             raise ValueError('Enrollment script contains unapproved network, form or dynamic execution')
         script_uses, css_uses = set(), set()
-        for name in git('ls-files', '-z').split('\0'):
+        for name in (git('ls-tree', '-r', '--name-only', '-z', eval_head) if historical_dec14 else git('ls-files', '-z')).split('\0'):
             if not name.endswith(('.html', '.md', '.liquid', '.markdown')):
                 continue
-            text = (ROOT / name).read_text(encoding='utf-8')
+            text = text_at_head(name)
             if 'enrollment-article.js' in text:
                 script_uses.add(name)
             if 'enrollment-article.css' in text:
                 css_uses.add(name)
-        text = (ROOT / ENROLLMENT_PAGE).read_text(encoding='utf-8')
+        text = text_at_head(ENROLLMENT_PAGE)
         fm = parse_front_matter(split_front_matter(text)[0])
         if (script_uses != {ENROLLMENT_PAGE} or css_uses != {ENROLLMENT_PAGE}
                 or text.count('enrollment-article.js') != 1 or text.count('enrollment-article.css') != 1
@@ -2067,6 +2074,100 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                 or page_url(ENROLLMENT_PAGE, fm) != '/articles/yes-enrollment-is-down/'):
             raise ValueError('Enrollment script and scoped CSS must load only on the approved English article')
     return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
+
+
+# The Dec 11 bridge is strictly preview-only; the historical record remains
+# independently checked against its own objects by load_kids_preview.
+ENROLLMENT_DEC11_BASE = '8bdf5faff5086487da29ce9ea80bdd9f24d628d1'
+ENROLLMENT_DEC11_HOSTED = 'f31c292a2ab03eca8f7f55a5b2d0343962132733'
+ENROLLMENT_DEC11_CONTENT = '1c7759082bfa25072b24d7f299f63e5834af77a9'
+ENROLLMENT_DEC11_TREE = '40e1aea212a81828ff947b0d5366e93aa1c187e7'
+ENROLLMENT_DEC11_SOURCE = '3437d392d7489218e670c67ca9fdb9346fe0a1a5dfa20cf4af8b7ffe1ffd5259'
+ENROLLMENT_DEC11_TEST = 'scripts/tests/test_enrollment_dec11_preview.py'
+ENROLLMENT_DEC11_HASHES = {
+    ENROLLMENT_PAGE: '4366c584f77644cef13639ac9857212d158e5c92e983b04cc5617e36e246c098',
+    ENROLLMENT_SCRIPT: '13ec541ccb3084a3e0d558623efad619752ddfd3fcf0954f5a1c8b94cb78d3c5',
+}
+
+
+def load_enrollment_dec11_preview(filename, digest, base, sandbox_url):
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit',
+            'hosted_commit', 'candidate_commit', 'candidate_tree', 'head_commit', 'files'}
+    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    if (not isinstance(record, dict) or set(record) != keys
+            or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'enrollment-dec11-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or not isinstance(record['source'], dict)
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != ENROLLMENT_DEC11_SOURCE
+            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['base_commit'] != ENROLLMENT_DEC11_BASE or record['hosted_commit'] != ENROLLMENT_DEC11_HOSTED
+            or record['candidate_commit'] != ENROLLMENT_DEC11_CONTENT or record['candidate_tree'] != ENROLLMENT_DEC11_TREE
+            or record['head_commit'] != head or git('branch', '--show-current').strip() != 'review/enrollment-dec11-local'):
+        raise ValueError('Enrollment Dec11 record identity, source, checkout or base mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if url.scheme != 'https' or url.netloc != 'forabrighterevanston.org' or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment:
+            raise ValueError('Enrollment Dec11 sandbox URL mismatch')
+    if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != ENROLLMENT_DEC11_BASE
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+        raise ValueError('Enrollment Dec11 current origin or base mismatch')
+    remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
+    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', ENROLLMENT_DEC11_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+        raise ValueError('Enrollment Dec11 current remote refs changed')
+    if (git('rev-parse', ENROLLMENT_DEC11_CONTENT + '^{tree}').strip() != ENROLLMENT_DEC11_TREE
+            or git('rev-list', '--parents', '-n', '1', ENROLLMENT_DEC11_CONTENT).split() != [ENROLLMENT_DEC11_CONTENT, ENROLLMENT_DEC11_HOSTED]
+            or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [head, ENROLLMENT_DEC11_CONTENT]):
+        raise ValueError('Enrollment Dec11 content and checker require exact sole parents and tree')
+    def changes(start, end):
+        parts = git('diff', '--no-renames', '--name-status', '-z', start, end).split('\0')
+        return list(zip(parts[0::2], parts[1::2]))
+    content_paths = {('M', ENROLLMENT_PAGE), ('M', ENROLLMENT_SCRIPT)}
+    child_paths = {('M', LETTER_DATES_CHECKER), ('A', ENROLLMENT_DEC11_TEST)}
+    if (set(changes(ENROLLMENT_DEC11_HOSTED, ENROLLMENT_DEC11_CONTENT)) != content_paths
+            or len(changes(ENROLLMENT_DEC11_HOSTED, ENROLLMENT_DEC11_CONTENT)) != len(content_paths)
+            or set(changes(ENROLLMENT_DEC11_CONTENT, head)) != child_paths
+            or len(changes(ENROLLMENT_DEC11_CONTENT, head)) != len(child_paths)
+            or set(changes(ENROLLMENT_DEC11_HOSTED, head)) != content_paths | child_paths
+            or len(changes(ENROLLMENT_DEC11_HOSTED, head)) != 4):
+        raise ValueError('Enrollment Dec11 exact four-path inventory mismatch')
+    # Direct main comparison is intentionally separate from the historical
+    # merge-base inventory. It is also reported in the normal report below.
+    changes(ENROLLMENT_DEC11_BASE, head)
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
+        raise ValueError('Enrollment Dec11 requires clean checkout without ignored files or hidden index flags')
+    approved = nov16_inventory(record, {ENROLLMENT_PAGE, ENROLLMENT_SCRIPT, LETTER_DATES_CHECKER, ENROLLMENT_DEC11_TEST})
+    tracked = []
+    for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111):
+            raise ValueError(f'{name}: tracked files must be regular non-executable files without symlinks')
+        tracked.append((metadata.split()[2], name))
+    result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
+    contents = BytesIO(result.stdout)
+    for oid, name in tracked:
+        header = contents.readline().split()
+        if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
+            raise ValueError(f'{name}: cannot read committed blob')
+        data = contents.read(int(header[2]))
+        if contents.read(1) != b'\n' or (ROOT / name).read_bytes() != data:
+            raise ValueError(f'{name}: tracked working bytes differ from committed blob')
+        if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
+            raise ValueError(f'{name}: record inventory digest mismatch')
+        if name in ENROLLMENT_DEC11_HASHES and hashlib.sha256(data).hexdigest() != ENROLLMENT_DEC11_HASHES[name]:
+            raise ValueError(f'{name}: revised Enrollment content digest mismatch')
+    script = (ROOT / ENROLLMENT_SCRIPT).read_text(encoding='utf-8')
+    if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:document\.write|document\.cookie|location)\b|(?:https?:)?//|createElement\s*\(\s*[\'"]form', script, re.I):
+        raise ValueError('Enrollment revised script contains unapproved network, form or dynamic execution')
+    return True
 
 
 # Separate provenance pins: content is not permission for process maintenance.
@@ -2980,6 +3081,8 @@ def main():
     ap.add_argument("--home-fullwidth-preview-review-sha256", help="independently reviewed SHA-256 of full-width record")
     ap.add_argument("--dec14-vote-preview-approval-file", help="private exact Dec14 preview record")
     ap.add_argument("--dec14-vote-preview-review-sha256", help="independently reviewed SHA-256 of Dec14 record")
+    ap.add_argument("--enrollment-dec11-preview-approval-file", help="private exact revised Enrollment preview record")
+    ap.add_argument("--enrollment-dec11-preview-review-sha256", help="independently reviewed SHA-256 of revised Enrollment record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -3024,6 +3127,16 @@ def main():
     vulnerable_preview = False
     fullwidth_preview = False
     dec14_preview = False
+    enrollment_dec11_preview = False
+    if args.enrollment_dec11_preview_approval_file or args.enrollment_dec11_preview_review_sha256:
+        try:
+            enrollment_dec11_preview = load_enrollment_dec11_preview(
+                args.enrollment_dec11_preview_approval_file, args.enrollment_dec11_preview_review_sha256,
+                args.base, args.url)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            blocking.append(f'Invalid Enrollment Dec11 preview approval: {error}')
+    elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_DEC11_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
+        blocking.append('Enrollment Dec11 content requires its separate exact preview record.')
     try:
         if fullwidth_candidate or args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256 or vulnerable_candidate or args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256 or dec10_candidate or args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256 or refresh_candidate or args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256 or mobile_candidate or args.mobile_preview_approval_file or args.mobile_preview_review_sha256 or kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
@@ -3056,7 +3169,8 @@ def main():
                 args.home_fullwidth_preview_approval_file, args.home_fullwidth_preview_review_sha256,
                 fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256),
                 args.dec14_vote_preview_approval_file, args.dec14_vote_preview_review_sha256,
-                bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256))
+                bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256),
+                historical_dec14=enrollment_dec11_preview)
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -3084,6 +3198,8 @@ def main():
         notes.append("Letter dates preview only; independent provenance and checker review, normal team review and vote, and all other holds remain. This is not publication authorization.")
     if dec14_preview:
         notes.append('Dec14 hearing-to-vote candidate is PREVIEW ONLY, not live publication approval.')
+    if enrollment_dec11_preview and letter_dates:
+        notes.append('Revised Enrollment is PREVIEW ONLY; the old Dec14 record remains historical, not a new authorization.')
     if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
@@ -3263,6 +3379,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if enrollment_dec11_preview and letter_dates and status == 'A' and path == ENROLLMENT_DEC11_TEST:
+            changes.append(f"Scoped Enrollment Dec11 preview tests {verb}: {path}")
+            continue
         if dec14_preview and status == 'A' and path == DEC14_TEST:
             changes.append(f"Scoped Dec14 preview tests {verb}: {path}")
             continue
@@ -3639,7 +3758,8 @@ def main():
         if letter_dates:
             script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
             if dec14_preview:
-                expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{DEC14_HOSTED}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
+                hosted_revision = ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
+                expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{hosted_revision}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
                 notes.append('Deployed letter check is against the currently hosted sandbox only; after deployment separately verify the candidate query URL and bytes.')
             else:
                 expected_script = (ROOT / LETTER_DATES_SCRIPT).read_bytes()
