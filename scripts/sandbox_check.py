@@ -430,6 +430,17 @@ SCOPED_CSS = {
 SCOPED_WORKBOOK = "assets/files/d65-financial-model-v4.xlsx"
 
 
+def served_letter_problem(script_url, expected):
+    try:
+        request = urllib.request.Request(script_url, headers={'User-Agent': 'fabian-sandbox-check'})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            if response.status != 200 or response.geturl() != script_url or response.read(1024 * 1024) != expected:
+                return 'The deployed letter script does not match the reviewed expected bytes exactly.'
+    except (OSError, ValueError, urllib.error.URLError) as error:
+        return f'The deployed letter script could not be verified: {error}'
+    return None
+
+
 def load_scoped_approval(filename, sandbox_url=None):
     """Read an operator-created private record, never an uploaded authority claim."""
     if not filename:
@@ -961,6 +972,33 @@ FULLWIDTH_TREE = 'c4cd39ffcce8ca617d1d64fd296004065a14e89f'
 FULLWIDTH_PREVIOUS_DIGEST = 'ea8d0f55f650420f9e1aa4ad0f088963a447364578ce91eb88a455a8ceb7aa2e'
 FULLWIDTH_SOURCE_DIGEST = 'b030ba92ce4a0e3f018e4a9aaa801c0a95aafb2d434ba24fb4fbc4340b342e0a'
 FULLWIDTH_TEST = 'scripts/tests/test_home_fullwidth_preview.py'
+# Preview-only pins; the source pin is independently reviewed with the private record.
+DEC14_HOSTED = '62cf20fed3c7568f2038f52df3a528b0a6f42015'
+DEC14_CANDIDATE = 'eac798dbd47776c54d8336e93d76a59043cf25ba'
+DEC14_TREE = '1c3a1433d65b1d409fc2ffd28d8eafb526c25df4'
+DEC14_LIVE = 'a35cbf93ebff1dedaf495c4a85780c849c805943'
+DEC14_SOURCE_DIGEST = '297da1cf0be1fafb84b52633fd119b6b2e53e025a7cbeddfd0ec404b2eeaaf3c'
+DEC14_FULLWIDTH_DIGEST = '7620132bf0387fb25051e5d83072f4b9be0003a74f647ea4381595c09a3f3124'
+DEC14_TEST = 'scripts/tests/test_dec14_vote_preview.py'
+DEC14_OLD_ICS = {f'assets/files/d65-closure-hearing-2026-12-{day}.ics' for day in ('01', '03', '08')}
+DEC14_WRITE_PAGES = {'es/escriba-a-la-junta-issue/index.html', 'home/write-to-the-board-issue/index.html'}
+DEC14_CARDS = {
+    'assets/img/share-resources-vote-en-draft.png': '0357243b8d92f75c07251fbd5e8dfb33a616f0a3999b38214da8a63e0ee741af',
+    'assets/img/share-vote-dec14-en-draft.png': 'dab26c6e567180cc5c46cceac042a52bf3184f8ef96604547513e365418811fa',
+    'assets/img/share-vote-dec14-es-draft.png': 'b543adea4effa6548b82f4d47e0bd15315bbb6ee7d97256fca9f1d6e7e5aa855',
+}
+DEC14_CALENDARS = {
+    'assets/files/d65-board-meeting-2026-12-14-en.ics': '983257dddaa1b404ac4e5ff8089ba3b80da700ffe7b88ae13f28bf0715727bf5',
+    'assets/files/d65-board-meeting-2026-12-14-es.ics': 'ebdb33f9fe8da9d53a8f444405524451d1abd35743604a42eeed020625de6d44',
+}
+DEC14_CALENDAR_INCLUDE = '_includes/board-meeting-calendar.html'
+DEC14_PAGES = {'_data/pledge_page.yml', '_includes/alert-bar.html', '_includes/pages/hearings.html',
+    '_includes/pages/home.html', '_includes/pages/resources.html', 'es/audiencias/index.html',
+    'es/encuesta/index.html', 'es/recursos/index.html', 'hearings/index.html',
+    'home/voter-poll/index.html', 'resources/index.html'} | DEC14_WRITE_PAGES
+DEC14_ENTRIES = ({('M', p) for p in DEC14_PAGES | {LETTER_DATES_SCRIPT}} |
+                 {('D', p) for p in DEC14_OLD_ICS} |
+                 {('A', p) for p in {*DEC14_CARDS, *DEC14_CALENDARS, DEC14_CALENDAR_INCLUDE}})
 FULLWIDTH_ASSETS = {
     'assets/css/home-598.css': '6bca82c2f6f593a6c0eba806cca15904cda532428c2d8d649c0f9d82ce29b4a8',
     'assets/css/kids-home-box.css': '21ad459a0a12eb74d716a7de4409cbf2ac1c9d670284421836c9816089cd9d38',
@@ -1134,7 +1172,10 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       refresh_file=None, refresh_digest=None, require_refresh=False,
                       dec10_file=None, dec10_digest=None, require_dec10=False,
                       vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False,
-                      fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False):
+                      fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False,
+                      dec14_file=None, dec14_digest=None, require_dec14=False):
+    if require_dec14:
+        require_fullwidth = True
     if require_fullwidth:
         require_vulnerable = True
     if require_vulnerable:
@@ -1495,20 +1536,45 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         current_candidate = FULLWIDTH_CANDIDATE
         source_digest = FULLWIDTH_SOURCE_DIGEST
         purpose = 'home-fullwidth-preview'
-    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+    if require_dec14:
+        if (fullwidth_digest != DEC14_FULLWIDTH_DIGEST or not isinstance(record, dict) or set(record) != keys
+                or type(record['version']) is not int or record['version'] != 1
+                or record['purpose'] != 'home-fullwidth-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+                or record['checkout'] != '/home/german/fabian-workspaces/home-fullwidth-prototype-local'
+                or record['base_commit'] != DEC10_LIVE_BASE or record['candidate_commit'] != FULLWIDTH_CANDIDATE
+                or record['head_commit'] != DEC14_HOSTED or not isinstance(record['source'], dict)
+                or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != FULLWIDTH_SOURCE_DIGEST):
+            raise ValueError('historical full-width provenance mismatch')
+        historical_paths = {p for _, p in entries(LETTER_DATES_BASE, DEC14_HOSTED)}
+        if len(historical_paths) != 63:
+            raise ValueError('historical full-width inventory mismatch')
+        for name, expected in nov16_inventory(record, historical_paths).items():
+            if not git('ls-tree', DEC14_HOSTED, '--', name).startswith('100644 ') or hashlib.sha256(blob(DEC14_HOSTED, name)).hexdigest() != expected:
+                raise ValueError(f'{name}: historical full-width blob mismatch')
+        previous_source = record['source']
+        record = numbers_record(dec14_file, dec14_digest)
+        additions = {'dec14_actor', 'dec14_channel', 'dec14_question_actor', 'dec14_request', 'dec14_question', 'dec14_approval', 'dec14_calendar'}
+        if not isinstance(record, dict) or not isinstance(record.get('source'), dict) or {k: v for k, v in record['source'].items() if k not in additions} != previous_source or not additions <= set(record['source']):
+            raise ValueError('Dec14 source must extend prior provenance')
+        current_candidate = DEC14_CANDIDATE
+        source_digest = DEC14_SOURCE_DIGEST
+        purpose = 'dec14-vote-preview'
+    if (not isinstance(record, dict) or set(record) != (keys | {'candidate_tree', 'deletions'} if require_dec14 else keys) or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != purpose or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != source_digest
             or record['checkout'] != str(ROOT.resolve())
-            or record['base_commit'] != (DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
+            or record['base_commit'] != (DEC14_LIVE if require_dec14 else DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE) or record['candidate_commit'] != current_candidate
             or record['head_commit'] != git('rev-parse', '--verify', 'HEAD^{commit}').strip()
-            or base != 'origin/main' or git('branch', '--show-current').strip() != ('sandbox/home-hearings-resources' if require_fullwidth else 'kids-vulnerable-bilingual' if require_vulnerable else 'kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
+            or base != 'origin/main' or git('branch', '--show-current').strip() != ('review/dec14-vote-preview-local' if require_dec14 else 'sandbox/home-hearings-resources' if require_fullwidth else 'kids-vulnerable-bilingual' if require_vulnerable else 'kids-dec10-complete' if require_dec10 else 'kids-combined-local' if require_refresh else 'preview/integrated-mobile' if require_mobile else 'sandbox/kids-preview-staging')):
         raise ValueError('Kids record schema, source, checkout, base, branch or HEAD mismatch')
+    if require_dec14 and (record['candidate_tree'] != DEC14_TREE or record['deletions'] != sorted(DEC14_OLD_ICS)):
+        raise ValueError('Dec14 record tree or deleted-file inventory mismatch')
     if require_revision and (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']):
         raise ValueError('origin fetch or push URL mismatch')
     if (git('remote', 'get-url', 'origin').strip() != 'git@github.com:germanespinosa/for-a-brighter-evanston.git'
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (DEC14_LIVE if require_dec14 else DEC10_LIVE_BASE if require_dec10 else REFRESH_LIVE_BASE if require_refresh else MOBILE_LIVE_BASE if require_mobile else REMOVAL_LIVE_BASE if require_removal else LETTER_DATES_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Kids origin or base mismatch')
     for earlier, later in ((LETTER_DATES_HOSTED, LETTER_DATES_BASE), (LETTER_DATES_CANDIDATE, NUMBERS_OLD_HEAD),
@@ -1754,11 +1820,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if require_fullwidth:
         if (git('rev-parse', FULLWIDTH_CANDIDATE + '^{tree}').strip() != FULLWIDTH_TREE
                 or git('rev-list', '--parents', '-n', '1', FULLWIDTH_CANDIDATE).split() != [FULLWIDTH_CANDIDATE, FULLWIDTH_PARENT]
-                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], FULLWIDTH_CANDIDATE]):
+                or git('rev-list', '--parents', '-n', '1', DEC14_HOSTED if require_dec14 else 'HEAD').split() != [DEC14_HOSTED if require_dec14 else record['head_commit'], FULLWIDTH_CANDIDATE]):
             raise ValueError('full-width candidate and checker must have exact sole parents')
         if set(entries(FULLWIDTH_PARENT, FULLWIDTH_CANDIDATE)) != {('M', p) for p in FULLWIDTH_ASSETS} or len(entries(FULLWIDTH_PARENT, FULLWIDTH_CANDIDATE)) != 2:
             raise ValueError('full-width candidate must change exactly the two approved stylesheets')
-        if set(entries(FULLWIDTH_CANDIDATE, 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', FULLWIDTH_TEST)} or len(entries(FULLWIDTH_CANDIDATE, 'HEAD')) != 2:
+        if set(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', FULLWIDTH_TEST)} or len(entries(FULLWIDTH_CANDIDATE, DEC14_HOSTED if require_dec14 else 'HEAD')) != 2:
             raise ValueError('only checker and full-width tests may change after candidate')
         for name, expected in FULLWIDTH_ASSETS.items():
             old_css = blob(FULLWIDTH_PARENT, name)
@@ -1770,6 +1836,41 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             problem = scoped_css_problem(new_css[len(old_css):].decode('utf-8'), '.cx', prefix=True)
             if problem:
                 raise ValueError(f'{name}: full-width additions outside homepage scope: {problem}')
+    if require_dec14:
+        if (git('rev-parse', DEC14_CANDIDATE + '^{tree}').strip() != DEC14_TREE
+                or git('rev-list', '--parents', '-n', '1', DEC14_CANDIDATE).split() != [DEC14_CANDIDATE, DEC14_HOSTED]
+                or git('rev-list', '--parents', '-n', '1', 'HEAD').split() != [record['head_commit'], DEC14_CANDIDATE]):
+            raise ValueError('Dec14 content and checker require exact trees and sole parents')
+        if set(entries(DEC14_HOSTED, DEC14_CANDIDATE)) != DEC14_ENTRIES or len(entries(DEC14_HOSTED, DEC14_CANDIDATE)) != len(DEC14_ENTRIES):
+            raise ValueError('Dec14 sandbox content inventory mismatch')
+        if set(entries(DEC14_CANDIDATE, 'HEAD')) != {('M', LETTER_DATES_CHECKER), ('A', DEC14_TEST)} or len(entries(DEC14_CANDIDATE, 'HEAD')) != 2:
+            raise ValueError('only checker and Dec14 test may follow content')
+        for name, digest in {**DEC14_CARDS, **DEC14_CALENDARS, DEC14_CALENDAR_INCLUDE: 'e505625eb0bbdb71af657e243d8b8b7670be642b491b218954fce350c14fe4cb'}.items():
+            if hashlib.sha256(blob(DEC14_CANDIDATE, name)).hexdigest() != digest:
+                raise ValueError(f'{name}: Dec14 approved asset digest mismatch')
+        original = blob(DEC14_HOSTED, LETTER_DATES_SCRIPT)
+        for before, after in (
+            ('Public hearings on the proposed closures are scheduled for December 1, 3, and 8; the board is expected to vote on December 14.', 'Public hearings on the proposed closures have concluded; the board is expected to vote on December 14.'),
+            ('Las audiencias públicas sobre los cierres propuestos están programadas para el 1, 3 y 8 de diciembre; se espera que la junta vote el 14 de diciembre.', 'Las audiencias públicas sobre los cierres propuestos concluyeron; se espera que la junta vote el 14 de diciembre.'),
+        ):
+            before, after = before.encode(), after.encode()
+            if original.count(before) != 1:
+                raise ValueError('Dec14 letter original mismatch')
+            original = original.replace(before, after, 1)
+        if original != blob(DEC14_CANDIDATE, LETTER_DATES_SCRIPT):
+            raise ValueError('Dec14 letter must contain exactly two replacements')
+        for name in DEC14_WRITE_PAGES:
+            old = blob(DEC14_HOSTED, name)
+            before = b'scripts: [letter-content.js, letter.js]'
+            after = b'scripts: ["letter-content.js?v=dec14-hearings", letter.js]'
+            if old.count(before) != 1 or old.replace(before, after, 1) != blob(DEC14_CANDIDATE, name):
+                raise ValueError(f'{name}: only the exact cache query is authorized')
+        try:
+            remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise ValueError('cannot verify current remote refs') from error
+        if set(remote) != {DEC14_LIVE + '\trefs/heads/main', DEC14_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+            raise ValueError('current remote main or hosted sandbox changed')
     all_changes = entries(LETTER_DATES_BASE, 'HEAD')
     expected_paths = {p for _, p in entries(LETTER_DATES_BASE, REFRESH_CANDIDATE if require_refresh else MOBILE_CANDIDATE if require_mobile else REMOVAL_CANDIDATE if require_removal else NUMBERS_HOME_CANDIDATE if require_numbers_home else NUMBERS_NEW_CANDIDATE if require_numbers_new else ENROLLMENT_CANDIDATE if require_enrollment else GRAPHIC_CANDIDATE if require_graphic else REVISION_CANDIDATE if require_revision else ZIP_CANDIDATE if require_zip else KIDS_CANDIDATE)} | ({REFRESH_TEST} if require_refresh else {MOBILE_TEST} if require_mobile else {REMOVAL_TEST} if require_removal else {NUMBERS_HOME_TEST} if require_numbers_home else {NUMBERS_NEW_TEST} if require_numbers_new else {ENROLLMENT_TEST} if require_enrollment else {GRAPHIC_TEST} if require_graphic else {REVISION_TEST} if require_revision else {ZIP_TEST} if require_zip else {KIDS_TEST})
     if require_dec10:
@@ -1784,6 +1885,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         expected_paths = {p for _, p in entries(LETTER_DATES_BASE, FULLWIDTH_CANDIDATE)} | {FULLWIDTH_TEST}
         if len(expected_paths) != 63:
             raise ValueError('full-width inventory must contain exactly 63 paths')
+    if require_dec14:
+        expected_paths = {p for status, p in entries(LETTER_DATES_BASE, DEC14_CANDIDATE) if status != 'D'} | {DEC14_TEST}
     if require_refresh and not require_dec10 and len(expected_paths) != 58:
         raise ValueError('Kids refresh full inventory must contain exactly 58 paths')
     if require_mobile and not require_refresh and len(expected_paths) != 57:
@@ -1800,7 +1903,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         raise ValueError('Kids graphic full inventory must contain exactly 43 paths')
     if require_revision and not require_graphic and len(expected_paths) != 35:
         raise ValueError('revision full inventory must contain exactly 35 paths')
-    if len(all_changes) != len(expected_paths) or {p for _, p in all_changes} != expected_paths or any(s not in {'A', 'M'} for s, _ in all_changes):
+    allowed_deletions = DEC14_OLD_ICS if require_dec14 else set()
+    if (len(all_changes) != len(expected_paths) + len(allowed_deletions)
+            or {p for s, p in all_changes if s != 'D'} != expected_paths
+            or {p for s, p in all_changes if s == 'D'} != allowed_deletions
+            or any(s not in {'A', 'M', 'D'} for s, _ in all_changes)):
         raise ValueError('full changed inventory mismatch')
     approved = nov16_inventory(record, expected_paths)
     tracked = []
@@ -1828,7 +1935,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
         data = blob('HEAD', name)
         if hashlib.sha256(data).hexdigest() != expected or (ROOT / name).read_bytes() != data:
             raise ValueError(f'{name}: record, committed and working bytes differ')
-        if name not in {LETTER_DATES_CHECKER, FULLWIDTH_TEST if require_fullwidth else VULNERABLE_TEST if require_vulnerable else DEC10_TEST if require_dec10 else REFRESH_TEST if require_refresh else MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
+        if name not in {LETTER_DATES_CHECKER, DEC14_TEST if require_dec14 else FULLWIDTH_TEST if require_fullwidth else VULNERABLE_TEST if require_vulnerable else DEC10_TEST if require_dec10 else REFRESH_TEST if require_refresh else MOBILE_TEST if require_mobile else REMOVAL_TEST if require_removal else NUMBERS_HOME_TEST if require_numbers_home else NUMBERS_NEW_TEST if require_numbers_new else ENROLLMENT_TEST if require_enrollment else GRAPHIC_TEST if require_graphic else REVISION_TEST if require_revision else ZIP_TEST if require_zip else KIDS_TEST} and data != blob(current_candidate, name):
             raise ValueError(f'{name}: exact candidate bytes changed')
     if require_zip or require_revision:
         video_digests = {p: item[0] for p, item in NUMBERS_NEW_VIDEOS.items()} if require_numbers_new else ZIP_VIDEOS
@@ -1876,6 +1983,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     if hashlib.sha256(blob('HEAD', KIDS_PDF)).hexdigest() != KIDS_PDF_DIGEST:
         raise ValueError('Kids PDF digest mismatch')
     for name in (NUMBERS_CARD, LETTER_DATES_SCRIPT, NUMBERS_TEST, LETTER_DATES_TEST):
+        if require_dec14 and name == LETTER_DATES_SCRIPT:
+            continue  # exact two replacements checked against the hosted blob above
         if blob('HEAD', name) != blob(KIDS_OLD_HEAD, name):
             raise ValueError(f'{name}: held preview bytes changed')
     for name, scope, prefix in ((SITE_UPDATE_CSS, '.cx', True), (KIDS_CSS, '.kids-article', False), (NUMBERS_CSS, '.numbers-article', False)):
@@ -2869,6 +2978,8 @@ def main():
     ap.add_argument("--kids-vulnerable-preview-review-sha256", help="independently reviewed SHA-256 of Kids vulnerable record")
     ap.add_argument("--home-fullwidth-preview-approval-file", help="private exact full-width preview record")
     ap.add_argument("--home-fullwidth-preview-review-sha256", help="independently reviewed SHA-256 of full-width record")
+    ap.add_argument("--dec14-vote-preview-approval-file", help="private exact Dec14 preview record")
+    ap.add_argument("--dec14-vote-preview-review-sha256", help="independently reviewed SHA-256 of Dec14 record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -2912,6 +3023,7 @@ def main():
     dec10_preview = False
     vulnerable_preview = False
     fullwidth_preview = False
+    dec14_preview = False
     try:
         if fullwidth_candidate or args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256 or vulnerable_candidate or args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256 or dec10_candidate or args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256 or refresh_candidate or args.kids_refresh_preview_approval_file or args.kids_refresh_preview_review_sha256 or mobile_candidate or args.mobile_preview_approval_file or args.mobile_preview_review_sha256 or kids_candidate or args.kids_preview_approval_file or args.kids_preview_review_sha256 or args.kids_headline_preview_approval_file or args.kids_headline_preview_review_sha256 or args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256 or args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256 or args.kids_graphic_preview_approval_file or args.kids_graphic_preview_review_sha256 or args.enrollment_preview_approval_file or args.enrollment_preview_review_sha256 or args.numbers_new_revision_preview_approval_file or args.numbers_new_revision_preview_review_sha256 or args.numbers_home_preview_approval_file or args.numbers_home_preview_review_sha256 or args.kids_home_removal_preview_approval_file or args.kids_home_removal_preview_review_sha256:
             letter_dates = load_kids_preview(args.kids_preview_approval_file, args.kids_preview_review_sha256,
@@ -2942,7 +3054,9 @@ def main():
                 args.kids_vulnerable_preview_approval_file, args.kids_vulnerable_preview_review_sha256,
                 vulnerable_candidate or bool(args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256),
                 args.home_fullwidth_preview_approval_file, args.home_fullwidth_preview_review_sha256,
-                fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256))
+                fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256),
+                args.dec14_vote_preview_approval_file, args.dec14_vote_preview_review_sha256,
+                bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256))
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -2956,6 +3070,7 @@ def main():
             dec10_preview = dec10_candidate or bool(args.kids_dec10_preview_approval_file or args.kids_dec10_preview_review_sha256)
             vulnerable_preview = vulnerable_candidate or bool(args.kids_vulnerable_preview_approval_file or args.kids_vulnerable_preview_review_sha256)
             fullwidth_preview = fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256)
+            dec14_preview = bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256)
         elif numbers_candidate or args.numbers_preview_approval_file or args.numbers_preview_review_sha256:
             letter_dates = load_numbers_preview(args.numbers_preview_approval_file, args.numbers_preview_review_sha256,
                 args.letter_dates_preview_approval_file, args.letter_dates_preview_review_sha256, args.base, args.url)
@@ -2967,6 +3082,8 @@ def main():
         blocking.append(f"Invalid letter dates preview approval: {error}")
     if letter_dates:
         notes.append("Letter dates preview only; independent provenance and checker review, normal team review and vote, and all other holds remain. This is not publication authorization.")
+    if dec14_preview:
+        notes.append('Dec14 hearing-to-vote candidate is PREVIEW ONLY, not live publication approval.')
     if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
@@ -3146,6 +3263,15 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if dec14_preview and status == 'A' and path == DEC14_TEST:
+            changes.append(f"Scoped Dec14 preview tests {verb}: {path}")
+            continue
+        if dec14_preview and status == 'D' and path in DEC14_OLD_ICS:
+            changes.append(f"Exact expired hearing calendar retired: {path}")
+            continue
+        if dec14_preview and status == 'A' and path in DEC14_CALENDARS:
+            changes.append(f"Exact bilingual board meeting calendar added: {path}")
+            continue
         if fullwidth_preview and status == 'A' and path == FULLWIDTH_TEST:
             changes.append(f"Scoped full-width preview tests {verb}: {path}")
             continue
@@ -3397,6 +3523,10 @@ def main():
             base_fm = parse_front_matter(split_front_matter(base_text)[0])
             for k in ("css", "scripts", "nav", "is_home", "permalink", "lang"):
                 if base_fm.get(k) != fm.get(k):
+                    if (dec14_preview and path in DEC14_WRITE_PAGES and k == 'scripts'
+                            and base_fm.get(k) == ['letter-content.js', 'letter.js']
+                            and fm.get(k) == ['letter-content.js?v=dec14-hearings', 'letter.js']):
+                        continue
                     if (graphic_preview and path in GRAPHIC_HOMES and k == 'scripts'
                             and isinstance(base_fm.get(k), list)
                             and fm.get(k) == base_fm[k] + ['kids-overlooked-graphic.js']):
@@ -3508,14 +3638,14 @@ def main():
             blocking.append(f"The sandbox home page {base_url} doesn't load (HTTP {status}). Wait for the build, or check the build status.")
         if letter_dates:
             script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
-            try:
-                request = urllib.request.Request(script_url, headers={'User-Agent': 'fabian-sandbox-check'})
-                with urllib.request.urlopen(request, timeout=20) as response:
-                    deployed = response.read(1024 * 1024)
-                    if response.status != 200 or response.geturl() != script_url or deployed != (ROOT / LETTER_DATES_SCRIPT).read_bytes():
-                        blocking.append('The deployed letter script does not match the reviewed candidate exactly.')
-            except (OSError, ValueError, urllib.error.URLError) as error:
-                blocking.append(f'The deployed letter script could not be verified: {error}')
+            if dec14_preview:
+                expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{DEC14_HOSTED}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
+                notes.append('Deployed letter check is against the currently hosted sandbox only; after deployment separately verify the candidate query URL and bytes.')
+            else:
+                expected_script = (ROOT / LETTER_DATES_SCRIPT).read_bytes()
+            problem = served_letter_problem(script_url, expected_script)
+            if problem:
+                blocking.append(problem)
         # Load all changed pages at once, then check every unique same-site
         # link at once; messages are reported in the same order as before.
         page_urls = [urljoin(base_url, page_url(path, fm).lstrip("/")) for path, fm, body, st in changed_pages]
