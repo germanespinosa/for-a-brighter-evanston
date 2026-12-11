@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//For A Brighter Evanston//D65 Board Meeting//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+SUMMARY:Reunión de la junta del D65: votación prevista sobre cierres
+DTSTART:20261215T000000Z
+DTEND:20261215T020000Z
+DTSTAMP:20261211T034912Z
+UID:d65-board-meeting-20261214@forabrighterevanston.org
+DESCRIPTION:Reunión regular de la junta del D65\, programada de 6 a 8 p. m
+ . La reunión podría durar más. Se espera una votación sobre el cierre
+  de escuelas\; consulta la agenda para confirmarlo. Se desconoce la hora e
+ xacta de la votación. Evento del distrito: https://www.district65.net/abo
+ ut/calendar/event-details/~occur-id/11055348
+LOCATION:Joseph E. Hill Early Childhood Center\, 1500 McDaniel Ave\, Evanst
+ on\, IL 60201\, USA
+URL:https://www.district65.net/about/calendar/event-details/~occur-id/11055
+ 348
+END:VEVENT
+END:VCALENDAR

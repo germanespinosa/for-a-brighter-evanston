@@ -1,6 +1,5 @@
 # Text of the /pledge/ and /es/compromiso/ pages, under the pledge card.
-# Groundwork copy from the campaign build brief (facts current as of Nov. 20,
-# 2026; update when the board sets its final vote date). Lines marked (mockup)
+# Groundwork copy from the campaign build brief. Lines marked (mockup)
 # come from the page preview design; (new) were written for this build.
 en:
   title: Take the pledge
@@ -12,7 +11,7 @@ en:
   stand_tail: "It is not over."
   stand_text: "On November 16, the District 65 board voted 4-3 to begin the process of closing Dewey and Lincolnwood. That vote did not close any school. It started the public hearings that state law requires before the board can take a final vote."
   stand_strong: One vote decided it. One vote can change it.
-  next_label: What comes next
+  next_label: Past hearings and what comes next
   days:
     - day: Tue, Dec. 1
       slots: [["Lincolnwood hearing", "5:15 to 7:15 p.m."], ["Dewey hearing", "7:45 to 9:45 p.m."]]
@@ -21,8 +20,8 @@ en:
     - day: Tue, Dec. 8
       slots: [["Lincolnwood hearing", "5:15 to 7:15 p.m."], ["Dewey hearing", "7:45 to 9:45 p.m."]]
   final_head: The final vote
-  final_text: After the hearings, the board votes on closing Dewey and Lincolnwood. The date has not been announced.
-  hearings_note: All hearings are at the Joseph E. Hill Education Center, 1500 McDaniel Ave. Anyone can speak for up to three minutes.
+  final_text: The board's final votes on closing Dewey and Lincolnwood are expected Monday, December 14.
+  hearings_note: The hearings have concluded. Written comments may be emailed to schoolboard@district65.net by 5 p.m. on December 13.
   sources_label: "Sources for the vote and hearing details:"
   why_label: Why a pledge
   why_head: The board has heard what this community is against. This pledge shows what we are for.
@@ -41,9 +40,9 @@ en:
       text: Then ask two neighbors to sign with you.
       link: Sign now
       url: "#pledge"
-    - title: Speak at a hearing
-      text: December 1, 3 and 8. You get three minutes, and every voice goes on the record.
-      link: How to sign up to speak
+    - title: Learn about the hearings
+      text: The hearings on December 1, 3 and 8 have concluded. Written comments may be emailed to schoolboard@district65.net by 5 p.m. on December 13.
+      link: Board meeting information
       url: "/#hearing-preparation"
     - title: Write to the board
       text: Tell board members what closing schools would mean for your family.
@@ -67,7 +66,7 @@ es:
   stand_tail: "Esto no ha terminado."
   stand_text: "El 16 de noviembre, la junta escolar del Distrito 65 votó 4 a 3 para iniciar el proceso de cierre de Dewey y Lincolnwood. Ese voto no cerró ninguna escuela. Dio inicio a las audiencias públicas que la ley estatal exige antes de que la junta pueda tomar una decisión final."
   stand_strong: Un voto lo decidió. Un voto puede cambiarlo.
-  next_label: Qué sigue
+  next_label: Audiencias anteriores y qué sigue
   days:
     - day: Mar., 1 de dic.
       slots: [["Audiencia de Lincolnwood", "5:15 a 7:15 p. m."], ["Audiencia de Dewey", "7:45 a 9:45 p. m."]]
@@ -76,8 +75,8 @@ es:
     - day: Mar., 8 de dic.
       slots: [["Audiencia de Lincolnwood", "5:15 a 7:15 p. m."], ["Audiencia de Dewey", "7:45 a 9:45 p. m."]]
   final_head: La votación final
-  final_text: Después de las audiencias, la junta vota sobre el cierre de Dewey y Lincolnwood. La fecha aún no se ha anunciado.
-  hearings_note: Todas las audiencias son en el Joseph E. Hill Education Center, 1500 McDaniel Ave. Cualquier persona puede hablar hasta tres minutos.
+  final_text: Se esperan las votaciones finales de la junta sobre el cierre de Dewey y Lincolnwood el lunes 14 de diciembre.
+  hearings_note: Las audiencias ya concluyeron. Se pueden enviar comentarios por escrito a schoolboard@district65.net hasta las 5 p. m. del 13 de diciembre.
   sources_label: "Fuentes sobre la votación y las audiencias:"
   why_label: Por qué un compromiso
   why_head: La junta ya escuchó a qué se opone esta comunidad. Este compromiso muestra lo que sí queremos.
@@ -96,9 +95,9 @@ es:
       text: Luego pídeles a dos vecinos que firmen contigo.
       link: Firma ahora
       url: "#pledge"
-    - title: Habla en una audiencia
-      text: 1, 3 y 8 de diciembre. Tienes tres minutos, y cada voz queda en el acta.
-      link: Cómo inscribirte para hablar
+    - title: Infórmate sobre las audiencias
+      text: Las audiencias del 1, 3 y 8 de diciembre ya concluyeron. Se pueden enviar comentarios por escrito a schoolboard@district65.net hasta las 5 p. m. del 13 de diciembre.
+      link: Información sobre la reunión de la junta
       url: "/es/#hearing-preparation"
     - title: Escríbele a la junta
       text: Cuéntales a los miembros de la junta lo que significaría para tu familia cerrar escuelas.
