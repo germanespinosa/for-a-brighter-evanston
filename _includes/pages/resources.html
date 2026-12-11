@@ -20,27 +20,27 @@
 <section class="cx-section cx-section--navy cx-grid-bg cx-page-hero" aria-labelledby="resources-title">
   <div class="cx-wrap">
     <p class="cx-eyebrow">{% if es %}Recursos{% else %}Resources{% endif %}</p>
-    <h1 class="cx-h1" id="resources-title">{% if es %}Imprímelo. Pégalo. <mark class="cx-mark">Compártelo.</mark>{% else %}Print it. Post it. <mark class="cx-mark">Pass it on.</mark>{% endif %}</h1>
-    <p class="cx-lead">{% if es %}Volantes, puntos clave y enlaces para compartir antes de las audiencias del 1, 3 y 8 de diciembre. Todo lo que está aquí se puede imprimir y compartir libremente.{% else %}Flyers, talking points and links to share before the hearings on December 1, 3 and 8. Everything here is free to print and share.{% endif %}</p>
+    <h1 class="cx-h1" id="resources-title">{% if es %}Recursos para <mark class="cx-mark">compartir.</mark>{% else %}Resources to <mark class="cx-mark">share.</mark>{% endif %}</h1>
+    <p class="cx-lead">{% if es %}Las audiencias sobre los cierres propuestos ya concluyeron. Se esperan las votaciones finales de la junta el lunes 14 de diciembre.{% else %}The hearings on the proposed closures have concluded. The board’s final votes are expected Monday, December 14.{% endif %}</p>
   </div>
 </section>
 
 <section class="cx-section cx-section--white" id="flyers" aria-labelledby="flyers-title">
   <div class="cx-wrap">
-    <h2 class="cx-h2" id="flyers-title">{% if es %}Volantes{% else %}Flyers{% endif %}</h2>
-    <p class="cx-body">{% if es %}Tamaño carta, en inglés y español.{% else %}Letter size, in English and Spanish.{% endif %}</p>
+    <h2 class="cx-h2" id="flyers-title">{% if es %}Volantes históricos{% else %}Historical flyers{% endif %}</h2>
+    <p class="cx-body">{% if es %}Estos volantes en inglés y español se refieren a audiencias que ya pasaron. Son materiales históricos; sus fechas e instrucciones no corresponden a eventos actuales.{% else %}These English and Spanish flyers refer to hearings that have passed. They are historical materials; their dates and instructions are not for current events.{% endif %}</p>
     <div class="cx-grid cx-grid--2">
       <article class="cx-flyer">
         <a class="cx-flyer__img" href="{{ flyer_file | relative_url }}"><img src="{{ flyer_thumb | relative_url }}" alt="{% if es %}Volante: Apostemos por Evanston y defendamos al Distrito 65{% else %}Flyer: Bet on Evanston and Show Up for D65{% endif %}" width="480" height="621" loading="lazy" decoding="async"></a>
         <h3 class="cx-flyer__title">{% if es %}Apostemos por Evanston y defendamos al Distrito 65{% else %}Bet on Evanston and Show Up for D65{% endif %}</h3>
         <p class="cx-flyer__links"><a href="{{ '/assets/files/flyer-english.pdf' | relative_url }}" download hreflang="en">English (PDF)</a> <a href="{{ '/assets/files/flyer-spanish.pdf' | relative_url }}" download hreflang="es">Español (PDF)</a></p>
         <details class="cx-small">
-          <summary>{% if es %}Leer el texto del volante{% else %}Read the flyer text{% endif %}</summary>
+          <summary>{% if es %}Leer el texto del volante histórico{% else %}Read the historical flyer text{% endif %}</summary>
           {% include new-flyer-transcript.html %}
         </details>
       </article>
     </div>
-    <p class="cx-body cx-note">{% if es %}Imprime algunos para tu edificio o tu cuadra, pide a tu cafetería favorita que pegue uno, o lleva un paquete cuando salgas a tocar puertas.{% else %}Print a few for your building or your block, ask your favorite coffee shop to post one, or take a stack out canvassing.{% endif %} <a class="cx-link" href="https://docs.google.com/spreadsheets/d/19RI8LG9nMjeXgI6MuMNvc4D1-RJaYeSu/edit?gid=1937283420#gid=1937283420" target="_blank" rel="noopener">{% if es %}Apúntate para repartir volantes en una cuadra{% else %}Claim a block to canvass{% endif %}</a></p>
+    <p class="cx-body cx-note"><a class="cx-link" href="https://docs.google.com/spreadsheets/d/19RI8LG9nMjeXgI6MuMNvc4D1-RJaYeSu/edit?gid=1937283420#gid=1937283420" target="_blank" rel="noopener">{% if es %}Apúntate para tocar puertas{% else %}Sign up to canvass{% endif %}</a></p>
   </div>
 </section>
 
@@ -50,7 +50,7 @@
     <div class="cx-grid cx-grid--2">
       <article class="cx-card cx-card--white">
         <h3 class="cx-card__title">{% if es %}Mensajes y puntos clave en detalle{% else %}Detailed messaging and talking points{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}La hoja completa detrás del volante. Úsala para preparar tus tres minutos en una audiencia o tu carta a la junta.{% else %}The full handout behind the flyer. Use it to prepare your three minutes at a hearing or your letter to the board.{% endif %}</p>
+        <p class="cx-card__text">{% if es %}La hoja completa detrás del volante. Las audiencias ya concluyeron; puedes usarla al preparar tu carta a la junta.{% else %}The full handout behind the flyer. The hearings have concluded; you can use it when preparing your letter to the board.{% endif %}</p>
         <p class="cx-flyer__links"><a href="{{ '/assets/files/talking-points-english.pdf' | relative_url }}" download hreflang="en">English (PDF)</a> <a href="{{ '/assets/files/talking-points-spanish.pdf' | relative_url }}" download hreflang="es">Español (PDF)</a></p>
       </article>
     </div>
@@ -67,7 +67,7 @@
           <li><a href="{{ plc.page_url | relative_url }}">{% if es %}Firma el compromiso del referéndum{% else %}Sign the referendum pledge{% endif %}</a></li>
           <li><a href="{{ plc.embed_url | relative_url }}">{% if es %}Pon el compromiso en tu propio sitio{% else %}Add the pledge to your own site{% endif %}</a></li>
           <li><a href="{{ t.urls.write | relative_url }}">{% if es %}Escríbele a la junta{% else %}Write to the board{% endif %}</a></li>
-          <li><a href="{{ url_hearings | relative_url }}">{% if es %}Calendario de audiencias y cómo hablar{% else %}Hearing schedule and how to speak{% endif %}</a></li>
+          <li><a href="{{ url_hearings | relative_url }}">{% if es %}Información sobre las audiencias{% else %}Hearing information{% endif %}</a></li>
         </ul>
       </div>
       <div class="cx-card cx-card--plain">

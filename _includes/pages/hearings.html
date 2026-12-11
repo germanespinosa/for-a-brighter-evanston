@@ -7,26 +7,17 @@
 {%- assign t = site.data.i18n[page.lang] -%}
 {%- assign plc = site.data.pledge[page.lang] -%}
 {%- if page.lang == 'es' -%}{%- assign es = true -%}{%- assign url_resources = '/es/recursos/' -%}{%- assign url_facts = '/es/opciones/' -%}{%- else -%}{%- assign es = false -%}{%- assign url_resources = '/resources/' -%}{%- assign url_facts = '/home/options/' -%}{%- endif -%}
-{%- assign gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Chicago&location=Joseph%20E.%20Hill%20Education%20Center%2C%201500%20McDaniel%20Ave.%2C%20Evanston%2C%20IL%2060201' -%}
-{%- if es -%}
-  {%- assign gcal_title = '&text=Audiencias%20sobre%20el%20cierre%20de%20escuelas%20del%20D65%20(Dewey%20y%20Lincolnwood)' -%}
-  {%- assign ws_title = '&text=Taller%20para%20preparar%20comentarios%20(Dewey)&location=Dewey%20Elementary%20School%2C%20sala%20multiusos%2C%201551%20Wesley%20Ave.%2C%20Evanston' -%}
-{%- else -%}
-  {%- assign gcal_title = '&text=D65%20school%20closure%20hearings%20(Dewey%20and%20Lincolnwood)' -%}
-  {%- assign ws_title = '&text=Comment-writing%20session%20(Dewey)&location=Dewey%20Elementary%20School%2C%20Multipurpose%20Room%2C%201551%20Wesley%20Ave.%2C%20Evanston' -%}
-{%- endif -%}
-{%- assign ws_base = 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Chicago' -%}
 
 <div class="cx">
 
 <section class="cx-section cx-section--navy cx-grid-bg cx-page-hero" aria-labelledby="hearings-title">
   <div class="cx-wrap">
-    <p class="cx-eyebrow">{% if es %}Audiencias sobre los cierres del D65 · 1, 3 y 8 de diciembre{% else %}D65 closure hearings · December 1, 3 and 8{% endif %}</p>
-    <h1 class="cx-h1" id="hearings-title">{% if es %}Apoya al D65. <br><mark class="cx-mark">Llena la sala.</mark>{% else %}Show up for D65. <br><mark class="cx-mark">Pack the room.</mark>{% endif %}</h1>
-    <p class="cx-lead">{% if es %}La junta del D65 votó 4-3 para avanzar hacia el cierre de Dewey y Lincolnwood. Los cierres no son definitivos. Antes del voto decisivo de la junta hay seis audiencias públicas, y son la oportunidad de la comunidad para pedirle a la junta que vote NO a los cierres apresurados.{% else %}The D65 board voted 4-3 to move toward closing Dewey and Lincolnwood. The closures are not final. Six public hearings come before the board's deciding vote, and they are the community's chance to ask the board to vote NO on school closures.{% endif %}</p>
-    <p class="cx-page-hero__strong">{% if es %}Habla si puedes. Ven aunque no hables. Una sala llena cuenta.{% else %}Speak if you can. Come even if you won't. A full room matters.{% endif %}</p>
+    <p class="cx-eyebrow">{% if es %}Cierres propuestos del D65 · Votación prevista el 14 de diciembre{% else %}D65 proposed closures · Vote expected December 14{% endif %}</p>
+    <h1 class="cx-h1" id="hearings-title">{% if es %}Apoya al D65. <br><mark class="cx-mark">Hazte oír.</mark>{% else %}Show up for D65. <br><mark class="cx-mark">Make your voice heard.</mark>{% endif %}</h1>
+    <p class="cx-lead">{% if es %}La junta del D65 votó 4-3 para avanzar hacia el cierre de Dewey y Lincolnwood. Las audiencias públicas concluyeron y se espera que la junta vote sobre los cierres el lunes 14 de diciembre. Los cierres no son definitivos. Pídele a la junta que vote NO a este plan.{% else %}The D65 board voted 4-3 to move toward closing Dewey and Lincolnwood. The public hearings have concluded, and the board is expected to vote on the closures on Monday, December 14. The closures are not final. Ask the board to vote NO on this plan.{% endif %}</p>
+    <p class="cx-page-hero__strong">{% if es %}Comparte tu perspectiva con la junta antes de la votación.{% else %}Share your perspective with the board before the vote.{% endif %}</p>
     <div class="cx-btns">
-      <a class="cx-btn cx-btn--gold" href="#schedule">{% if es %}Ver el calendario{% else %}See the schedule{% endif %}</a>
+      <a class="cx-btn cx-btn--gold" href="#schedule">{% if es %}Ver la reunión{% else %}See the meeting{% endif %}</a>
       <a class="cx-btn cx-btn--ghost" href="#what-to-say">{% if es %}Qué decir{% else %}What to say{% endif %}</a>
       <a class="cx-btn cx-btn--ghost" href="#cant-make-it">{% if es %}¿No puedes ir?{% else %}Can't make it?{% endif %}</a>
     </div>
@@ -36,55 +27,57 @@
 <section class="cx-section cx-section--white" id="schedule" aria-labelledby="schedule-title">
   <div class="cx-wrap">
     <p class="cx-eyebrow">{% if es %}Cuándo y dónde{% else %}When and where{% endif %}</p>
-    <h2 class="cx-h2" id="schedule-title">{% if es %}Seis audiencias. <mark class="cx-mark">Tres noches.</mark>{% else %}Six hearings. <mark class="cx-mark">Three nights.</mark>{% endif %}</h2>
-    <p class="cx-body">{% if es %}Cada escuela tiene tres audiencias. Las dos escuelas se escuchan cada noche, una tras otra, así que puedes quedarte para ambas.{% else %}Each school has three hearings. Both schools are heard every night, back to back, so you can stay for both.{% endif %}</p>
+    <h2 class="cx-h2" id="schedule-title">{% if es %}Reunión de la junta: <mark class="cx-mark">lunes 14 de diciembre.</mark>{% else %}Board meeting: <mark class="cx-mark">Monday, December 14.</mark>{% endif %}</h2>
+    <p class="cx-body">{% if es %}La sesión pública abierta está programada para reanudarse a las 6 p.m., después del pase de lista a las 5 p.m. y una sesión cerrada. Salvo indicación contraria, la reunión será en el Joseph E. Hill Education Center, 1500 McDaniel Ave., Evanston. Consulta el calendario y la agenda del distrito para conocer cualquier cambio.{% else %}The public open session is scheduled to reconvene at 6 p.m., following 5 p.m. roll call and a closed session. Unless otherwise noted, the meeting will be at Joseph E. Hill Education Center, 1500 McDaniel Ave., Evanston. Check the district meeting schedule and agenda for changes.{% endif %}</p>
+    {% include board-meeting-calendar.html text_class="cx-body" link_class="cx-link" %}
+    <p class="cx-body"><a class="cx-link" href="https://www.district65.net/about/board-of-education/board-meetings" target="_blank" rel="noopener">{% if es %}Calendario y participación pública del D65{% else %}D65 meeting schedule and public participation{% endif %}</a> · <a class="cx-link" href="https://meetings.boardbook.org/Public/Organization/1247" target="_blank" rel="noopener">{% if es %}Agendas del D65 en BoardBook{% else %}D65 agendas on BoardBook{% endif %}</a> · <a class="cx-link" href="https://evanstonroundtable.com/2026/12/09/district-65-lincolnwood-dewey-closure-hearings-dec-8-2026/" target="_blank" rel="noopener">{% if es %}Cobertura de las audiencias y el voto previsto{% else %}Reporting on the hearings and expected vote{% endif %}</a></p>
+    <p class="cx-body">{% if es %}Para solicitar interpretación en español, escribe a <a class="cx-link" href="mailto:translation@district65.net">translation@district65.net</a> al menos 24 horas antes; el distrito la ofrece previa solicitud.{% else %}To request Spanish interpretation, contact <a class="cx-link" href="mailto:translation@district65.net">translation@district65.net</a> at least 24 hours in advance; the district provides it on request.{% endif %}</p>
+    <h3 class="cx-h3">{% if es %}Audiencias concluidas: calendario histórico{% else %}Concluded hearings: historical schedule{% endif %}</h3>
+    <p class="cx-body">{% if es %}Los siguientes horarios son los que anunció el distrito para las audiencias de Dewey y Lincolnwood, no los de la reunión de la junta.{% else %}These are the district's announced hearing times for Dewey and Lincolnwood, not the board meeting schedule.{% endif %}</p>
     <div class="cx-grid cx-grid--3">
       <article class="cx-night">
         <h3 class="cx-night__date">{% if es %}Martes 1 de diciembre{% else %}Tuesday, Dec. 1{% endif %}</h3>
-        <p class="cx-night__cal"><a href="{{ '/assets/files/d65-closure-hearing-2026-12-01.ics' | relative_url }}" download>{% if es %}Agregar al calendario{% else %}Add to calendar{% endif %}</a> <a href="{{ gcal }}{{ gcal_title }}&dates=20261201T171500/20261201T214500" target="_blank" rel="noopener">Google Calendar</a></p>
         <p class="cx-night__slot"><span class="cx-night__school">Lincolnwood</span><span class="cx-night__time">{% if es %}5:15 a 7:15 p.m.{% else %}5:15 to 7:15 p.m.{% endif %}</span></p>
         <p class="cx-night__slot"><span class="cx-night__school">Dewey</span><span class="cx-night__time">{% if es %}7:45 a 9:45 p.m.{% else %}7:45 to 9:45 p.m.{% endif %}</span></p>
       </article>
       <article class="cx-night">
         <h3 class="cx-night__date">{% if es %}Jueves 3 de diciembre{% else %}Thursday, Dec. 3{% endif %}</h3>
-        <p class="cx-night__cal"><a href="{{ '/assets/files/d65-closure-hearing-2026-12-03.ics' | relative_url }}" download>{% if es %}Agregar al calendario{% else %}Add to calendar{% endif %}</a> <a href="{{ gcal }}{{ gcal_title }}&dates=20261203T171500/20261203T214500" target="_blank" rel="noopener">Google Calendar</a></p>
         <p class="cx-night__slot"><span class="cx-night__school">Dewey</span><span class="cx-night__time">{% if es %}5:15 a 7:15 p.m.{% else %}5:15 to 7:15 p.m.{% endif %}</span></p>
         <p class="cx-night__slot"><span class="cx-night__school">Lincolnwood</span><span class="cx-night__time">{% if es %}7:45 a 9:45 p.m.{% else %}7:45 to 9:45 p.m.{% endif %}</span></p>
       </article>
       <article class="cx-night">
         <h3 class="cx-night__date">{% if es %}Martes 8 de diciembre{% else %}Tuesday, Dec. 8{% endif %}</h3>
-        <p class="cx-night__cal"><a href="{{ '/assets/files/d65-closure-hearing-2026-12-08.ics' | relative_url }}" download>{% if es %}Agregar al calendario{% else %}Add to calendar{% endif %}</a> <a href="{{ gcal }}{{ gcal_title }}&dates=20261208T171500/20261208T214500" target="_blank" rel="noopener">Google Calendar</a></p>
         <p class="cx-night__slot"><span class="cx-night__school">Lincolnwood</span><span class="cx-night__time">{% if es %}5:15 a 7:15 p.m.{% else %}5:15 to 7:15 p.m.{% endif %}</span></p>
         <p class="cx-night__slot"><span class="cx-night__school">Dewey</span><span class="cx-night__time">{% if es %}7:45 a 9:45 p.m.{% else %}7:45 to 9:45 p.m.{% endif %}</span></p>
       </article>
     </div>
     <div class="cx-venue">
       <div>
-        <p class="cx-eyebrow">{% if es %}Todas las audiencias{% else %}All hearings{% endif %}</p>
+        <p class="cx-eyebrow">{% if es %}Lugar de las audiencias{% else %}Hearing location{% endif %}</p>
         <h3 class="cx-venue__title">Joseph E. Hill Education Center</h3>
-        <p>{% if es %}1500 McDaniel Ave., Evanston. Habrá interpretación en español. La capacidad de la sala es limitada, así que llega temprano. No se permiten carteles sostenidos en la mano.{% else %}1500 McDaniel Ave., Evanston. Spanish interpretation is provided. <span lang="es">Habrá interpretación en español.</span> Room capacity is limited, so come early. Hand-held posters aren't allowed.{% endif %}</p>
+        <p>{% if es %}1500 McDaniel Ave., Evanston. El distrito anunció interpretación en español para las audiencias.{% else %}1500 McDaniel Ave., Evanston. The district announced Spanish interpretation for the hearings.{% endif %}</p>
       </div>
       <a class="cx-btn cx-btn--gold" href="https://www.google.com/maps/search/?api=1&amp;query=Joseph%20E.%20Hill%20Education%20Center%2C%201500%20McDaniel%20Ave%2C%20Evanston%2C%20IL%2060201" target="_blank" rel="noopener">{% if es %}Cómo llegar{% else %}Get directions{% endif %}</a>
     </div>
-    <p class="cx-small cx-note">{% if es %}En las audiencias no se vota. Las seis se transmiten en vivo.{% else %}No vote is taken at the hearings. All six are livestreamed.{% endif %} <a class="cx-link" href="https://www.district65.net/news4/notice-of-public-hearings-proposed-school-closures" target="_blank" rel="noopener">{% if es %}Leer el aviso de audiencias del D65{% else %}Read D65's hearing notice{% endif %}</a></p>
+    <p class="cx-small cx-note">{% if es %}Las audiencias ya concluyeron.{% else %}The hearings have concluded.{% endif %} <a class="cx-link" href="https://www.district65.net/news4/notice-of-public-hearings-proposed-school-closures" target="_blank" rel="noopener">{% if es %}Leer el aviso de audiencias del D65{% else %}Read D65's hearing notice{% endif %}</a></p>
   </div>
 </section>
 
 <section class="cx-section cx-section--navy cx-grid-bg" id="how-to-speak" aria-labelledby="speak-title">
   <div class="cx-wrap">
-    <p class="cx-eyebrow">{% if es %}Cómo hablar{% else %}How to speak{% endif %}</p>
-    <h2 class="cx-h2" id="speak-title">{% if es %}¿Nunca has hablado en una reunión de la junta? <mark class="cx-mark">Así funciona.</mark>{% else %}Never spoken at a board meeting? <mark class="cx-mark">Here is how it works.</mark>{% endif %}</h2>
+    <p class="cx-eyebrow">{% if es %}Participación pública{% else %}Public participation{% endif %}</p>
+    <h2 class="cx-h2" id="speak-title">{% if es %}Comparte tu perspectiva <mark class="cx-mark">con la junta.</mark>{% else %}Share your perspective <mark class="cx-mark">with the board.</mark>{% endif %}</h2>
     <div class="cx-grid cx-grid--4">
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">1</span>
-        <h3 class="cx-card__title">{% if es %}Inscríbete para hablar{% else %}Sign up to speak{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Inscríbete en persona en la audiencia. Las puertas abren 30 minutos antes de cada audiencia y la inscripción cierra cuando esta comienza. No puedes inscribir a otra persona.{% else %}Sign up in person at the hearing. Doors open 30 minutes before each hearing, and sign-up closes when the hearing starts. You can't sign up for someone else.{% endif %}</p>
-        <a class="cx-card__link" href="https://www.district65.net/about/board-of-education/guidelines-for-public-hearings" target="_blank" rel="noopener">{% if es %}Reglas del D65 para las audiencias públicas{% else %}D65 public hearing guidelines{% endif %}</a>
+        <h3 class="cx-card__title">{% if es %}Consulta la información del distrito{% else %}Check district information{% endif %}</h3>
+        <p class="cx-card__text">{% if es %}Consulta la información del distrito sobre la participación pública en las reuniones de la junta.{% else %}Check the district's information about public participation at board meetings.{% endif %}</p>
+        <a class="cx-card__link" href="https://www.district65.net/about/board-of-education/board-meetings#fs-panel-24837" target="_blank" rel="noopener">{% if es %}Participación pública en reuniones de la junta{% else %}Board meeting public participation{% endif %}</a>
       </article>
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">2</span>
         <h3 class="cx-card__title">{% if es %}Habla por ti{% else %}Speak for yourself{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Tienes tres minutos y puedes hablar una vez por audiencia. No puedes ceder tu tiempo ni hablar en nombre de otros, así que trae a tus vecinos y que cada uno hable también.{% else %}You get three minutes, and you can speak once per hearing. You can't give your time away or speak on behalf of others, so bring your neighbors and have each of them speak too.{% endif %}</p>
+        <p class="cx-card__text">{% if es %}Comparte tu propia perspectiva y anima a tus vecinos a compartir la suya.{% else %}Share your own perspective and encourage your neighbors to share theirs.{% endif %}</p>
       </article>
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">3</span>
@@ -96,17 +89,6 @@
         <h3 class="cx-card__title">{% if es %}Haz una sola petición{% else %}Make one ask{% endif %}</h3>
         <p class="cx-card__text">{% if es %}Cuenta una historia verdadera, plantea un punto y termina con la petición: voten NO a este plan y construyan uno mejor con nuestra comunidad.{% else %}Tell one true story, make one point, and end with the ask: vote NO on this plan and build a better one with our community.{% endif %}</p>
       </article>
-    </div>
-    <div class="cx-session">
-      <div>
-        <p class="cx-eyebrow">{% if es %}No tienes que prepararte solo{% else %}You don't have to prepare alone{% endif %}</p>
-        <h3 class="cx-session__title">{% if es %}Talleres para preparar comentarios en Dewey{% else %}Comment-writing sessions at Dewey{% endif %}</h3>
-        <p>{% if es %}Lunes 30 de noviembre y lunes 7 de diciembre, ambos a las 6 p.m. en la sala multiusos de Dewey. Prepara tus comentarios con tus vecinos. Abierto a todos.{% else %}Monday, Nov. 30 and Monday, Dec. 7, both at 6 p.m. in the Dewey Multipurpose Room. Work on your comments with neighbors. Open to all.{% endif %}</p>
-      </div>
-      <div class="cx-btns cx-btns--flush">
-        <a class="cx-btn cx-btn--gold" href="{{ ws_base }}{{ ws_title }}&dates=20261130T180000/20261130T193000" target="_blank" rel="noopener">{% if es %}Agregar 30 de nov.{% else %}Add Nov. 30{% endif %}</a>
-        <a class="cx-btn cx-btn--gold" href="{{ ws_base }}{{ ws_title }}&dates=20261207T180000/20261207T193000" target="_blank" rel="noopener">{% if es %}Agregar 7 de dic.{% else %}Add Dec. 7{% endif %}</a>
-      </div>
     </div>
   </div>
 </section>
@@ -141,7 +123,7 @@
     </div>
     <div class="cx-grid cx-grid--2">
       <div class="cx-shape">
-        <p class="cx-eyebrow">{% if es %}Tres minutos, paso a paso{% else %}A simple three-minute shape{% endif %}</p>
+        <p class="cx-eyebrow">{% if es %}Una estructura sencilla{% else %}A simple shape{% endif %}</p>
         {% if es %}
         <p><strong>Quién eres.</strong> Tu nombre y tu vínculo con Evanston.</p>
         <p><strong>Qué significa.</strong> Una historia sobre tu hijo, tu calle o tu negocio.</p>
@@ -156,9 +138,9 @@
       </div>
       <div class="cx-card cx-card--white cx-card--plain">
         <p class="cx-eyebrow">{% if es %}Para saber más{% else %}Go deeper{% endif %}</p>
-        <h3 class="cx-card__title">{% if es %}Puntos clave y volantes{% else %}Talking points and flyers{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}La hoja completa de puntos clave, y volantes en inglés y español para compartir antes de las audiencias.{% else %}The full talking points handout, plus flyers in English and Spanish to share before the hearings.{% endif %}</p>
-        <p class="cx-card__text"><a class="cx-link" href="{{ url_resources | relative_url }}#talking-points">{% if es %}Descargar los puntos clave{% else %}Download the talking points{% endif %}</a> · <a class="cx-link" href="{{ url_resources | relative_url }}#flyers">{% if es %}Ver los volantes{% else %}Get the flyers{% endif %}</a> · <a class="cx-link" href="{{ url_facts | relative_url }}">{% if es %}Ver los hechos{% else %}See the facts{% endif %}</a></p>
+        <h3 class="cx-card__title">{% if es %}Puntos clave y recursos{% else %}Talking points and resources{% endif %}</h3>
+        <p class="cx-card__text">{% if es %}Consulta los puntos clave y los volantes históricos de las audiencias.{% else %}Find talking points and historical hearing flyers.{% endif %}</p>
+        <p class="cx-card__text"><a class="cx-link" href="{{ url_resources | relative_url }}#talking-points">{% if es %}Descargar los puntos clave{% else %}Download the talking points{% endif %}</a> · <a class="cx-link" href="{{ url_resources | relative_url }}#flyers">{% if es %}Ver los volantes históricos{% else %}See historical flyers{% endif %}</a> · <a class="cx-link" href="{{ url_facts | relative_url }}">{% if es %}Ver los hechos{% else %}See the facts{% endif %}</a></p>
       </div>
     </div>
   </div>
@@ -166,12 +148,12 @@
 
 <section class="cx-section cx-section--white" id="cant-make-it" aria-labelledby="cant-title">
   <div class="cx-wrap">
-    <p class="cx-eyebrow">{% if es %}¿No puedes ir a una audiencia?{% else %}Can't make a hearing?{% endif %}</p>
+    <p class="cx-eyebrow">{% if es %}¿No puedes ir a la reunión?{% else %}Can't make the meeting?{% endif %}</p>
     <h2 class="cx-h2" id="cant-title">{% if es %}Aún puedes <mark class="cx-mark">hacerte oír.</mark>{% else %}You can still <mark class="cx-mark">be heard.</mark>{% endif %}</h2>
     <div class="cx-grid cx-grid--3">
       <article class="cx-card">
         <h3 class="cx-card__title">{% if es %}Escríbele a la junta{% else %}Write to the board{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Los comentarios por escrito se reciben en <a class="cx-link" href="mailto:schoolboard@district65.net">schoolboard@district65.net</a> hasta las 5 p.m. del 13 de diciembre. Nuestra herramienta te ayuda a escribir el tuyo en pocos minutos. También puedes ver las audiencias en vivo.{% else %}Written comments go to <a class="cx-link" href="mailto:schoolboard@district65.net">schoolboard@district65.net</a> until 5 p.m. on Dec. 13. Our tool helps you write yours in a few minutes. You can also watch the hearings on the livestream.{% endif %}</p>
+        <p class="cx-card__text">{% if es %}Según las <a class="cx-link" href="https://www.district65.net/about/board-of-education/guidelines-for-public-hearings" target="_blank" rel="noopener">reglas de las audiencias</a> del distrito, los comentarios escritos sobre los cierres propuestos pueden enviarse a <a class="cx-link" href="mailto:schoolboard@district65.net">schoolboard@district65.net</a> hasta las 5 p.m. del domingo 13 de diciembre. Nuestra herramienta te ayuda a escribir el tuyo.{% else %}According to the district’s <a class="cx-link" href="https://www.district65.net/about/board-of-education/guidelines-for-public-hearings" target="_blank" rel="noopener">hearing guidelines</a>, written comments on the proposed closures may be emailed to <a class="cx-link" href="mailto:schoolboard@district65.net">schoolboard@district65.net</a> by 5 p.m. Sunday, Dec. 13. Our tool helps you write yours.{% endif %}</p>
         <a class="cx-card__link" href="{{ t.urls.write | relative_url }}">{% if es %}Escríbele a la junta{% else %}Write to the board{% endif %}</a>
       </article>
       <article class="cx-card">
@@ -191,12 +173,12 @@
 <section class="cx-section cx-section--navy cx-grid-bg" aria-labelledby="next-title">
   <div class="cx-wrap">
     <p class="cx-eyebrow">{% if es %}Lo que sigue{% else %}What happens next{% endif %}</p>
-    <h2 class="cx-h2 cx-h2--md" id="next-title">{% if es %}Primero las audiencias. Después decide la junta.{% else %}The hearings come first. Then the board decides.{% endif %}</h2>
+    <h2 class="cx-h2 cx-h2--md" id="next-title">{% if es %}Las audiencias concluyeron. Se espera el voto de la junta.{% else %}The hearings have concluded. The board vote is expected next.{% endif %}</h2>
     <ol class="cx-timeline" role="list">
       <li class="cx-step"><p class="cx-step__when">{% if es %}16 de nov.{% else %}Nov. 16{% endif %}</p><p class="cx-step__what">{% if es %}La junta votó 4-3 para iniciar el proceso de cierre.{% else %}The board voted 4-3 to begin the closure process.{% endif %}</p></li>
-      <li class="cx-step"><p class="cx-step__when">{% if es %}30 de nov. y 7 de dic.{% else %}Nov. 30 and Dec. 7{% endif %}</p><p class="cx-step__what">{% if es %}Talleres para preparar comentarios en Dewey, 6 p.m.{% else %}Comment-writing sessions at Dewey, 6 p.m.{% endif %}</p></li>
-      <li class="cx-step cx-step--now"><p class="cx-step__when">{% if es %}1, 3 y 8 de dic.{% else %}Dec. 1, 3 and 8{% endif %}</p><p class="cx-step__what">{% if es %}Seis audiencias públicas. Aquí entras tú.{% else %}Six public hearings. This is where you come in.{% endif %}</p></li>
-      <li class="cx-step cx-step--tbd"><p class="cx-step__when">{% if es %}Fecha por anunciar{% else %}Date TBD{% endif %}</p><p class="cx-step__what">{% if es %}El voto decisivo de la junta sobre los cierres.{% else %}The board's deciding vote on the closures.{% endif %}</p></li>
+      <li class="cx-step"><p class="cx-step__when">{% if es %}30 de nov. y 7 de dic.{% else %}Nov. 30 and Dec. 7{% endif %}</p><p class="cx-step__what">{% if es %}Talleres para preparar comentarios en Dewey, 6 p.m. (eventos pasados).{% else %}Comment-writing sessions at Dewey, 6 p.m. (past events).{% endif %}</p></li>
+      <li class="cx-step"><p class="cx-step__when">{% if es %}1, 3 y 8 de dic.{% else %}Dec. 1, 3 and 8{% endif %}</p><p class="cx-step__what">{% if es %}Concluyeron las seis audiencias públicas.{% else %}The six public hearings concluded.{% endif %}</p></li>
+      <li class="cx-step cx-step--now"><p class="cx-step__when">{% if es %}14 de dic.{% else %}Dec. 14{% endif %}</p><p class="cx-step__what">{% if es %}Se espera que la junta vote sobre los cierres.{% else %}The board is expected to vote on the closures.{% endif %}</p></li>
     </ol>
     <div class="cx-cta-row">
       <p class="cx-cta-row__text">{% if es %}Construyamos el plan juntos, llevémoslo a los votantes y sigámoslo como una sola comunidad.{% else %}Let's build the plan together, bring it to voters, and see it through as one community.{% endif %}</p>

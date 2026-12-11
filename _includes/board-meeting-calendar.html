@@ -1,0 +1,13 @@
+{%- if page.lang == 'es' -%}
+  {%- assign calendar_title = 'Reunión de la junta del D65: votación prevista sobre cierres' -%}
+  {%- assign calendar_description = 'Reunión regular de la junta del D65, programada de 6 a 8 p. m. La reunión podría durar más. Se espera una votación sobre el cierre de escuelas; consulta la agenda para confirmarlo. Se desconoce la hora exacta de la votación. Evento del distrito: https://www.district65.net/about/calendar/event-details/~occur-id/11055348' -%}
+  {%- assign calendar_file = '/assets/files/d65-board-meeting-2026-12-14-es.ics' -%}
+{%- else -%}
+  {%- assign calendar_title = 'D65 Board Meeting: closure vote expected' -%}
+  {%- assign calendar_description = 'D65 regular board meeting, scheduled 6–8 p.m. The meeting may run longer. A vote on school closures is expected; check the agenda to confirm. The exact vote time is unknown. District event: https://www.district65.net/about/calendar/event-details/~occur-id/11055348' -%}
+  {%- assign calendar_file = '/assets/files/d65-board-meeting-2026-12-14-en.ics' -%}
+{%- endif -%}
+{%- assign calendar_location = 'Joseph E. Hill Early Childhood Center, 1500 McDaniel Ave, Evanston, IL 60201, USA' -%}
+<p class="{{ include.text_class }}">{% if page.lang == 'es' %}Reunión de la junta programada de 6 a 8 p. m.; podría durar más. Se espera una votación sobre los cierres; consulta la agenda para confirmarlo. Se desconoce la hora exacta de la votación.{% else %}Board meeting scheduled 6–8 p.m.; it may run longer. A closure vote is expected; check the agenda to confirm. The exact vote time is unknown.{% endif %}</p>
+<p class="{{ include.text_class }}"><a class="{{ include.link_class }}" href="{{ calendar_file | relative_url }}" download>{% if page.lang == 'es' %}Descargar la reunión de la junta (.ics){% else %}Download board meeting (.ics){% endif %}</a></p>
+<p class="{{ include.text_class }}"><a class="{{ include.link_class }}" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text={{ calendar_title | url_encode }}&amp;dates=20261215T000000Z%2F20261215T020000Z&amp;details={{ calendar_description | url_encode }}&amp;location={{ calendar_location | url_encode }}" target="_blank" rel="noopener">{% if page.lang == 'es' %}Reunión de la junta en Google Calendar{% else %}Board meeting in Google Calendar{% endif %}</a></p>

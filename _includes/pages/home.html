@@ -35,7 +35,7 @@
       <p class="cx-hero__lead">{% if es %}La crisis financiera del D65 es real. Hay que actuar ya. Pero cerrar escuelas no arreglará nuestro presupuesto.{% else %}D65's financial crisis is real. Action is urgent. But closing schools won't fix our budget.{% endif %}</p>
       <p class="cx-hero__strong">{% if es %}Hay palancas que no cierran ninguna escuela, y tenemos la oportunidad de construir un plan mejor.{% else %}There are levers that don't close a school, and we have an opportunity to build a better plan.{% endif %}</p>
       <div class="cx-btns">
-        <a class="cx-btn cx-btn--gold" href="{{ url_hearings | relative_url }}">{% if es %}Habla en una audiencia{% else %}Speak at a hearing{% endif %}</a>
+        <a class="cx-btn cx-btn--gold" href="{{ url_hearings | relative_url }}">{% if es %}La reunión de la junta del lunes{% else %}Monday's board meeting{% endif %}</a>
         <a class="cx-btn cx-btn--ghost" href="#budget">{% if es %}Las palancas que no cierran escuelas{% else %}See the levers that don't close a school{% endif %}</a>
       </div>
       <p class="cx-credit">{% if es %}Fotos: Heather Eidson.{% else %}Photos: Heather Eidson.{% endif %}</p>
@@ -429,14 +429,10 @@
     <div class="cx-grid cx-grid--2">
       <article class="cx-card cx-card--deep" id="hearing-preparation">
         <span class="cx-card__num" aria-hidden="true">1</span>
-        <h3 class="cx-card__title">{% if es %}Ven a una audiencia sobre los cierres{% else %}Show up at a closure hearing{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Llena la sala y pídele a la junta que vote NO a los cierres apresurados. Tienes tres minutos. Una sala llena cuenta, aunque no pienses hablar.{% else %}Pack the room and ask the board to vote NO on school closures. You get three minutes. A full room matters, even if you do not plan to speak.{% endif %}</p>
-        <div class="cx-times">
-          <p><strong>Dewey</strong>{% if es %}1 de dic., 7:45 p.m.<br>3 de dic., 5:15 p.m.<br>8 de dic., 7:45 p.m.{% else %}Dec. 1 at 7:45 p.m.<br>Dec. 3 at 5:15 p.m.<br>Dec. 8 at 7:45 p.m.{% endif %}</p>
-          <p><strong>Lincolnwood</strong>{% if es %}1 de dic., 5:15 p.m.<br>3 de dic., 7:45 p.m.<br>8 de dic., 5:15 p.m.{% else %}Dec. 1 at 5:15 p.m.<br>Dec. 3 at 7:45 p.m.<br>Dec. 8 at 5:15 p.m.{% endif %}</p>
-        </div>
-        <p class="cx-card__text">Joseph E. Hill Education Center, 1500 McDaniel Ave.</p>
-        <a class="cx-card__link" href="{{ url_hearings | relative_url }}">{% if es %}Horarios y cómo prepararse{% else %}Hearing schedule and how to prepare{% endif %}</a>
+        <h3 class="cx-card__title">{% if es %}Próxima reunión de la junta{% else %}Next board meeting{% endif %}</h3>
+        <p class="cx-card__text">{% if es %}Las audiencias sobre los cierres concluyeron. Se espera una votación sobre los cierres el lunes 14 de diciembre en la reunión regular de la junta.{% else %}The closure hearings have concluded. A closure vote is expected Monday, December 14 at the regular board meeting.{% endif %}</p>
+        <a class="cx-card__link" href="{{ site.links.board_meetings }}">{% if es %}Detalles de la reunión de la junta{% else %}Board meeting details{% endif %}</a>
+        {% include board-meeting-calendar.html text_class="cx-card__text" link_class="cx-card__link" %}
       </article>
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">2</span>
@@ -447,17 +443,17 @@
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">3</span>
         <h3 class="cx-card__title">{% if es %}Escríbele a la junta{% else %}Write to the board{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}¿No puedes ir a una audiencia? Pide a los miembros de la junta que agoten todas las palancas que no cierran escuelas, y diles lo que el cierre significaría para tu familia.{% else %}Cannot make a hearing? Ask board members to exhaust every lever that doesn't close a school, and tell them what closing schools would mean for your family.{% endif %}</p>
+        <p class="cx-card__text">{% if es %}Pide a los miembros de la junta que agoten todas las palancas que no cierran escuelas, y diles lo que el cierre significaría para tu familia. Envía comentarios escritos sobre las audiencias a schoolboard@district65.net a más tardar el domingo 13 de diciembre a las 5 p. m.{% else %}Ask board members to exhaust every lever that doesn't close a school, and tell them what closing schools would mean for your family. Send written hearing comments to schoolboard@district65.net by Sunday, December 13 at 5 p.m.{% endif %}</p>
         <a class="cx-card__link" href="{{ t.urls.write | relative_url }}">{% if es %}Escríbele a la junta{% else %}Write to the board{% endif %}</a>
       </article>
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">4</span>
         <h3 class="cx-card__title">{% if es %}Corre la voz{% else %}Spread the word{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Habla con vecinos, familias y miembros de la comunidad en todo Evanston. Los volantes están listos para imprimir y compartir.{% else %}Talk to neighbors, parents and community members across all of Evanston. Flyers are ready to print and share.{% endif %}</p>
-        <a class="cx-card__link" href="{{ url_resources | relative_url }}">{% if es %}Descargar volantes{% else %}Download flyers{% endif %}</a>
+        <p class="cx-card__text">{% if es %}Habla con vecinos, familias y miembros de la comunidad en todo Evanston. Hay puntos clave y recursos para compartir.{% else %}Talk to neighbors, parents and community members across all of Evanston. Find talking points and resources to share.{% endif %}</p>
+        <a class="cx-card__link" href="{{ url_resources | relative_url }}">{% if es %}Ver recursos{% else %}See resources{% endif %}</a>
       </article>
     </div>
-    <p class="cx-small cx-note">{% if es %}Habrá interpretación en español en todas las audiencias.{% else %}Spanish interpretation is provided at all hearings. <span lang="es">Habrá interpretación en español en todas las audiencias.</span>{% endif %}</p>
+
   </div>
 </section>
 
