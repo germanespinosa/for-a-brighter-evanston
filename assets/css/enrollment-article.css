@@ -2,6 +2,8 @@
 
 .enrollment-article .chart-keyboard-hint {font-size:14px;color:#2B3A5F;margin:0}
 .enrollment-article .range .tag {padding:0;background:transparent;border-radius:0;text-transform:none;letter-spacing:normal;font-weight:400}
+.enrollment-article .range .band {padding-block:0}
+.enrollment-article .chartbox:has(> .strands) {align-self:start}
 .enrollment-article ol.asks {grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 @media(max-width:360px) {.enrollment-article .range {height:105px}.enrollment-article .range .tag:last-child {top:76px!important}}
 .enrollment-article .fig svg:focus-visible {outline:3px solid #B4472B;outline-offset:4px}
