@@ -29,12 +29,13 @@ function drawWave(){
   for(let v=5000;v<=8000;v+=1000){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E6EE"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${INK}">${narrow?v/1000+'k':fmt(v)}</text>`}
   const step=narrow?10:5;
   for(let v=2000;v<=2025;v+=step){s+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${INK}">${v}</text>`}
-  s+=`<rect x="${X(2011)}" y="${m.t}" width="${X(2013)-X(2011)}" height="${H-m.t-m.b}" fill="${GOLD}" opacity=".22"/>`;
-  s+=`<text x="${X(2011)+4}" y="${m.t-10}" font-size="12" font-weight="700" fill="${INK}">${narrow?'Classrooms added':'2011-13: classrooms added'}</text>`;
+  s+=`<rect x="${X(2009)}" y="${m.t}" width="${X(2013)-X(2009)}" height="${H-m.t-m.b}" fill="${GOLD}" opacity=".22"/>`;
+  s+=`<text class="additions-label" x="${X(2009)+4}" y="${m.t-10}" font-size="12" font-weight="700" fill="${INK}">${narrow?'Additions built':'2009-13: additions built'}</text>`;
+  s+=`<rect x="${X(2019)}" y="${m.t}" width="${X(2022)-X(2019)}" height="${H-m.t-m.b}" fill="${MIST}" opacity=".6"/>`;
+  s+=`<text class="covid-label" x="${X(2019)+4}" y="${m.t-10}" font-size="12" font-weight="700" fill="${INK}">${narrow?'COVID':'2019-22: COVID'}</text>`;
   const area=E.map(([a,b])=>`${X(a)},${Y(b)}`).join(' ');
   s+=`<polygon points="${X(1996)},${Y(5000)} ${area} ${X(2026)},${Y(5000)}" fill="${NAVY}" opacity=".08"/>`;
   s+=`<polyline points="${area}" fill="none" stroke="${NAVY}" stroke-width="2.5" stroke-linejoin="round"/>`;
-  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(7363)}" y2="${Y(7363)}" stroke="${RED}" stroke-width="2" stroke-dasharray="6 4"/>`;
   const pts=[[2006,6098,'2006: 6,098','below'],[2016,7546,'2016 peak: 7,546','above'],[2026,5406,'2026: 5,406','below']];
   for(const [a,b,lab,pos] of pts){
     const cx=X(a),cy=Y(b);
@@ -43,8 +44,17 @@ function drawWave(){
     s+=`<text x="${cx}" y="${pos==='above'?cy-12:cy+20}" text-anchor="${anchor}" font-size="13" font-weight="800" fill="${NAVY}" font-family="Archivo,sans-serif">${lab}</text>`;
   }
   s+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/><line class="cross" y1="${m.t}" y2="${H-m.b}" stroke="${INK}" stroke-width="1" opacity="0"/>`;
-  wave.innerHTML=`<svg role="img" aria-label="Line chart of D65 K-8 enrollment from 1996 to 2026, falling to 6,098 in 2006, rising to a peak of 7,546 in 2016, then falling to 5,406 in 2026. A dashed line at 7,363 marks the seats left after closures, below the 2016 peak.">${s}</svg>`;
+  wave.innerHTML=`<svg role="img" aria-label="Line chart of D65 K-8 enrollment from 1996 to 2026, falling to 6,098 in 2006, rising to a peak of 7,546 in 2016, then falling to 5,406 in 2026. Shaded bands mark the building additions of 2009 to 2013 and the COVID years, 2019 to 2022, when enrollment fell fastest.">${s}</svg>`;
   const svg=wave.querySelector('svg'),cross=svg.querySelector('.cross'),tip=tipFor(wave);
+  const placeBandLabels=()=>{
+    if(!wave.contains(svg))return;
+    const a=svg.querySelector('.additions-label'),c=svg.querySelector('.covid-label');
+    a.setAttribute('x',X(2009)+4);
+    const ab=a.getBBox(),cb=c.getBBox(),overlap=ab.x+ab.width+6-cb.x;
+    if(overlap>0)a.setAttribute('x',X(2009)+4-overlap);
+  };
+  placeBandLabels();
+  if(document.fonts)document.fonts.ready.then(placeBandLabels);
   const showYear=yr=>{
     const d=E.find(p=>p[0]===yr);if(!d)return;
     cross.setAttribute('x1',X(yr));cross.setAttribute('x2',X(yr));cross.setAttribute('opacity',.4);
@@ -57,7 +67,7 @@ function drawWave(){
   svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='Home'||e.key==='End'){e.preventDefault(); year=e.key==='Home'?x0:e.key==='End'?x1:Math.max(x0,Math.min(x1,year+(e.key==='ArrowLeft'?-1:1)));showYear(year)}});
   function pointer(e){const r=svg.getBoundingClientRect(),px=e.clientX-r.left; year=Math.max(x0,Math.min(x1,Math.round(x0+(px-m.l)/(W-m.l-m.r)*(x1-x0)))); showYear(year)}
   svg.addEventListener('pointermove',pointer); svg.addEventListener('pointerdown',pointer);
-  svg.addEventListener('pointerleave',()=>{tip.style.opacity=0;cross.setAttribute('opacity',0)});
+  svg.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;tip.style.opacity=0;cross.setAttribute('opacity',0)});
 }
 const roWave=new ResizeObserver(drawWave);roWave.observe(wave);
 
