@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-10",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/12/10/guest-essay-district-65-facing-watershed-moment/",
+      "title": "Guest essay: District 65 facing watershed moment",
+      "summary": "In this guest essay, Lincolnwood parent and teacher Dave Weston urges the school board to vote against the proposed school closures. He calls for a community-developed plan addressing academics, finances and facilities under a new superintendent.",
+      "title_es": "Ensayo invitado: el Distrito 65 enfrenta un momento decisivo",
+      "summary_es": "En este ensayo invitado, Dave Weston, padre de alumnos de Lincolnwood y maestro, insta a la junta escolar a votar en contra de los cierres propuestos. Pide un plan desarrollado con la comunidad que aborde los resultados académicos, las finanzas y las instalaciones bajo la dirección de un nuevo superintendente."
+    },
+    {
       "date": "2026-12-09",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
