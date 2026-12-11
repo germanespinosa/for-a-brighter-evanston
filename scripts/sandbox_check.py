@@ -1174,9 +1174,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False,
                       fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False,
                       dec14_file=None, dec14_digest=None, require_dec14=False, historical_dec14=False,
-                      historical_hero=False):
+                      historical_hero=False, historical_visual=False):
     # Evaluate the previous authorization against its immutable Git objects;
     # the new stage independently checks every current working byte.
+    if historical_visual and not historical_hero:
+        raise ValueError('visual bridge requires historical Enrollment hero validation')
     if historical_hero and not historical_dec14:
         raise ValueError('hero bridge requires historical Dec14 validation')
     if historical_dec14 and (not require_dec14 or dec14_digest != '70fc9586b1a9c2cc04f88007fd8d665dcadfffd75e8851638d832193b67bb0a0'):
@@ -1879,7 +1881,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             raise ValueError('cannot verify current remote refs') from error
-        expected_hosted = ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
+        expected_hosted = VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
         expected_live = ENROLLMENT_DEC11_BASE if historical_dec14 else DEC14_LIVE
         if set(remote) != {expected_live + '\trefs/heads/main', expected_hosted + '\trefs/heads/sandbox/home-hearings-resources'}:
             raise ValueError('current remote main or hosted sandbox changed')
@@ -2081,6 +2083,37 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
 
 
+# A combined visual adjustment remains preview-only, never a vote or release.
+VISUAL_HOSTED = '690437706fdb553e081cfee541e9929462776023'
+VISUAL_CONTENT = '303a9a89231e32914c79cd42794989190e29df71'
+VISUAL_TREE = 'a11ff284d3105b5eb39c63484c8d0bb78eeec5a5'
+VISUAL_SOURCE = '835ec33f29b1fbd5c0b02103f1ed787b4b90d00af9a51261025c7b6df93907fb'
+VISUAL_PREVIOUS_DIGEST = '4a1c5dd63139ba40ca13485a1ddeb7f5a1c7efb02a20363ac8aab8590a4ba9d8'
+VISUAL_TEST = 'scripts/tests/test_visual_preview.py'
+VISUAL_HASHES = {
+    'articles/the-kids-this-plan-overlooks/index.html': '05297dd9a4d50a3aebeb379586c242a15dd6e346c7d51cd542a501291f5d938f',
+    'es/articulos/los-ninos-que-este-plan-pasa-por-alto/index.html': 'e99bda8958b25104d6fec7e2f72e51bf2bb04f20a49db638cf2ca3506b60406b',
+    ENROLLMENT_PAGE: 'c2c7ff5184503fe73190985fb6079393402909dcb043d68d6399538fcb26bc16',
+    ENROLLMENT_CSS: '507649021453bb78bd1a7307dba2f1bc3c3bb43a18d93cee144a820b7af1394e',
+}
+
+
+def visual_content_matches(before, after):
+    if set(before) != set(VISUAL_HASHES) or set(after) != set(VISUAL_HASHES):
+        return False
+    image = b'''<img class="map-background" src="{{ '/assets/img/kids-overlooked/map-2643d9dda77a.jpg' | relative_url }}" alt="" aria-hidden="true">'''
+    for page in KIDS_PAGES:
+        if before[page].count(image) != 2 or before[page].replace(image, b'', 2) != after[page]:
+            return False
+    section = b'<section class="navy on-dark map">'
+    extra = b'''<img src="{{ '/assets/img/enrollment/source-2643d9dda77a.jpg' | relative_url }}" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none">'''
+    if before[ENROLLMENT_PAGE].count(section + extra) != 1 or before[ENROLLMENT_PAGE].replace(section + extra, section, 1) != after[ENROLLMENT_PAGE]:
+        return False
+    anchor = b'.enrollment-article ol.asks {'
+    rules = b'.enrollment-article .range .band {padding-block:0}\n.enrollment-article .chartbox:has(> .strands) {align-self:start}\n'
+    return before[ENROLLMENT_CSS].count(anchor) == 1 and before[ENROLLMENT_CSS].replace(anchor, rules + anchor, 1) == after[ENROLLMENT_CSS]
+
+
 # The hero adjustment is a new preview authorization, not a vote or release.
 ENROLLMENT_HERO_HOSTED = '7742d1ed6fafe37864070099d3783dba22f1d9cd'
 ENROLLMENT_HERO_CONTENT = 'a8d8f80ee3eda0fe3b9eaa0472c13be9db3fd428'
@@ -2112,7 +2145,9 @@ def enrollment_hero_deletions_match(before, after):
             and before.replace(banner, b'', 1).replace(hero + image, hero, 1) == after)
 
 
-def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False):
+def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False, historical_visual=False):
+    if historical_visual and not historical_hero:
+        raise ValueError('visual bridge requires historical Enrollment validation')
     if historical_hero and digest != ENROLLMENT_HERO_PREVIOUS_DIGEST:
         raise ValueError("historical Enrollment record pin mismatch")
     record = numbers_record(filename, digest)
@@ -2139,7 +2174,7 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment Dec11 current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', (ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', (VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment Dec11 current remote refs changed')
     if (git('rev-parse', ENROLLMENT_DEC11_CONTENT + '^{tree}').strip() != ENROLLMENT_DEC11_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_DEC11_CONTENT).split() != [ENROLLMENT_DEC11_CONTENT, ENROLLMENT_DEC11_HOSTED]
@@ -2194,20 +2229,22 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
     return True
 
 
-def load_enrollment_hero_preview(filename, digest, base, sandbox_url):
+def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical_visual=False):
+    if historical_visual and digest != VISUAL_PREVIOUS_DIGEST:
+        raise ValueError("historical hero record pin mismatch")
     record = numbers_record(filename, digest)
     keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'hosted_commit',
             'candidate_commit', 'candidate_tree', 'head_commit', 'previous_record_sha256', 'files'}
-    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    head = VISUAL_HOSTED if historical_visual else git('rev-parse', '--verify', 'HEAD^{commit}').strip()
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != 'enrollment-hero-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != ENROLLMENT_HERO_SOURCE
-            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['checkout'] != ('/home/german/fabian-workspaces/enrollment-dec11-local' if historical_visual else str(ROOT.resolve())) or base != 'origin/main'
             or record['base_commit'] != ENROLLMENT_DEC11_BASE or record['hosted_commit'] != ENROLLMENT_HERO_HOSTED
             or record['candidate_commit'] != ENROLLMENT_HERO_CONTENT or record['candidate_tree'] != ENROLLMENT_HERO_TREE
             or record['head_commit'] != head or record['previous_record_sha256'] != ENROLLMENT_HERO_PREVIOUS_DIGEST
-            or git('branch', '--show-current').strip() != 'review/enrollment-dec11-local'):
+            or (not historical_visual and git('branch', '--show-current').strip() != 'review/enrollment-dec11-local')):
         raise ValueError('Enrollment hero record identity, source, checkout or base mismatch')
     if sandbox_url:
         url = urlsplit(sandbox_url)
@@ -2219,7 +2256,7 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url):
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment hero current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', ENROLLMENT_HERO_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', (VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment hero current remote refs changed')
     if (git('rev-parse', ENROLLMENT_HERO_CONTENT + '^{tree}').strip() != ENROLLMENT_HERO_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_HERO_CONTENT).split() != [ENROLLMENT_HERO_CONTENT, ENROLLMENT_HERO_HOSTED]
@@ -2242,11 +2279,92 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url):
             or hashlib.sha256(after).hexdigest() != ENROLLMENT_HERO_PAGE_DIGEST
             or not enrollment_hero_deletions_match(before, after)):
         raise ValueError('Enrollment hero must remove exactly the banner and decorative image')
-    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+    if not historical_visual and (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
             or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
             or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
         raise ValueError('Enrollment hero requires clean checkout without ignored files or hidden index flags')
     approved = nov16_inventory(record, {ENROLLMENT_PAGE, LETTER_DATES_CHECKER, ENROLLMENT_HERO_TEST})
+    tracked = []
+    for entry in git('ls-tree', '-r', '-z', head).split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or (not historical_visual and (any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111))):
+            raise ValueError(f'{name}: tracked files must be regular non-executable files without symlinks')
+        tracked.append((metadata.split()[2], name))
+    result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
+    contents = BytesIO(result.stdout)
+    for oid, name in tracked:
+        header = contents.readline().split()
+        if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
+            raise ValueError(f'{name}: cannot read committed blob')
+        data = contents.read(int(header[2]))
+        if contents.read(1) != b'\n' or (not historical_visual and (ROOT / name).read_bytes() != data):
+            raise ValueError(f'{name}: tracked working bytes differ from committed blob')
+        if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
+            raise ValueError(f'{name}: record inventory digest mismatch')
+    return True
+
+
+def load_visual_preview(filename, digest, base, sandbox_url):
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'hosted_commit',
+            'candidate_commit', 'candidate_tree', 'head_commit', 'previous_record_sha256', 'files'}
+    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'combined-visual-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or not isinstance(record['source'], dict)
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != VISUAL_SOURCE
+            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['base_commit'] != ENROLLMENT_DEC11_BASE or record['hosted_commit'] != VISUAL_HOSTED
+            or record['candidate_commit'] != VISUAL_CONTENT or record['candidate_tree'] != VISUAL_TREE
+            or record['head_commit'] != head or record['previous_record_sha256'] != VISUAL_PREVIOUS_DIGEST
+            or git('branch', '--show-current').strip() != 'review/kids-clear-background-local'):
+        raise ValueError('visual record identity, source, checkout or base mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if url.scheme != 'https' or url.netloc != 'forabrighterevanston.org' or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment:
+            raise ValueError('visual sandbox URL mismatch')
+    if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != ENROLLMENT_DEC11_BASE
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+        raise ValueError('visual current origin or base mismatch')
+    remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
+    if set(remote) != {ENROLLMENT_DEC11_BASE + '\trefs/heads/main', VISUAL_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+        raise ValueError('visual current remote refs changed')
+    if (git('rev-parse', VISUAL_CONTENT + '^{tree}').strip() != VISUAL_TREE
+            or git('rev-list', '--parents', '-n', '1', VISUAL_CONTENT).split() != [VISUAL_CONTENT, VISUAL_HOSTED]
+            or git('rev-list', '--parents', '-n', '1', head).split() != [head, VISUAL_CONTENT]):
+        raise ValueError('visual content and checker require exact sole parents and tree')
+    def changes(start, end):
+        parts = git('diff', '--no-renames', '--name-status', '-z', start, end).split('\0')
+        return list(zip(parts[0::2], parts[1::2]))
+    content = {('M', path) for path in VISUAL_HASHES}
+    child = {('M', LETTER_DATES_CHECKER), ('A', VISUAL_TEST)}
+    if (set(changes(VISUAL_HOSTED, VISUAL_CONTENT)) != content or len(changes(VISUAL_HOSTED, VISUAL_CONTENT)) != 4
+            or set(changes(VISUAL_CONTENT, head)) != child or len(changes(VISUAL_CONTENT, head)) != 2
+            or set(changes(VISUAL_HOSTED, head)) != content | child or len(changes(VISUAL_HOSTED, head)) != 6):
+        raise ValueError('visual exact six-path inventory mismatch')
+    changes(ENROLLMENT_DEC11_BASE, head)
+    def blob(rev, name):
+        return subprocess.run(['git', '-C', str(ROOT), 'show', f'{rev}:{name}'], check=True, capture_output=True).stdout
+    before = {name: blob(VISUAL_HOSTED, name) for name in VISUAL_HASHES}
+    after = {name: blob(VISUAL_CONTENT, name) for name in VISUAL_HASHES}
+    if (not visual_content_matches(before, after)
+            or any(hashlib.sha256(after[name]).hexdigest() != expected for name, expected in VISUAL_HASHES.items())):
+        raise ValueError('visual content differs from exact four image removals, TWI removal and two scoped rules')
+    css = after[ENROLLMENT_CSS].decode('utf-8')
+    problem = scoped_css_problem(css, '.enrollment-article')
+    if problem or re.search(r'\burl\s*\(', css, re.I):
+        raise ValueError(f'{ENROLLMENT_CSS}: {problem or "URLs are not allowed"}')
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
+        raise ValueError('visual preview requires clean checkout without ignored files or hidden index flags')
+    approved = nov16_inventory(record, set(VISUAL_HASHES) | {LETTER_DATES_CHECKER, VISUAL_TEST})
     tracked = []
     for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
         if not entry:
@@ -3186,6 +3304,8 @@ def main():
     ap.add_argument("--enrollment-dec11-preview-review-sha256", help="independently reviewed SHA-256 of revised Enrollment record")
     ap.add_argument("--enrollment-hero-preview-approval-file", help="private exact Enrollment hero preview record")
     ap.add_argument("--enrollment-hero-preview-review-sha256", help="independently reviewed SHA-256 of Enrollment hero record")
+    ap.add_argument("--visual-preview-approval-file", help="private exact combined visual preview record")
+    ap.add_argument("--visual-preview-review-sha256", help="independently reviewed SHA-256 of combined visual record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -3230,11 +3350,19 @@ def main():
     vulnerable_preview = False
     fullwidth_preview = False
     dec14_preview = False
+    visual_preview = False
+    if args.visual_preview_approval_file or args.visual_preview_review_sha256:
+        try:
+            visual_preview = load_visual_preview(args.visual_preview_approval_file, args.visual_preview_review_sha256, args.base, args.url)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            blocking.append(f'Invalid visual preview approval: {error}')
+    elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', VISUAL_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
+        blocking.append('Combined visual content requires its separate exact preview record.')
     enrollment_hero_preview = False
     if args.enrollment_hero_preview_approval_file or args.enrollment_hero_preview_review_sha256:
         try:
             enrollment_hero_preview = load_enrollment_hero_preview(args.enrollment_hero_preview_approval_file,
-                args.enrollment_hero_preview_review_sha256, args.base, args.url)
+                args.enrollment_hero_preview_review_sha256, args.base, args.url, historical_visual=visual_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment hero preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_HERO_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3244,7 +3372,7 @@ def main():
         try:
             enrollment_dec11_preview = load_enrollment_dec11_preview(
                 args.enrollment_dec11_preview_approval_file, args.enrollment_dec11_preview_review_sha256,
-                args.base, args.url, historical_hero=enrollment_hero_preview)
+                args.base, args.url, historical_hero=enrollment_hero_preview, historical_visual=visual_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment Dec11 preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_DEC11_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3282,7 +3410,7 @@ def main():
                 fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256),
                 args.dec14_vote_preview_approval_file, args.dec14_vote_preview_review_sha256,
                 bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256),
-                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview)
+                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview, historical_visual=visual_preview)
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -3314,6 +3442,8 @@ def main():
         notes.append('Revised Enrollment is PREVIEW ONLY; the old Dec14 record remains historical, not a new authorization.')
     if enrollment_hero_preview and enrollment_dec11_preview and letter_dates:
         notes.append('Enrollment hero adjustment is PREVIEW ONLY; all earlier records remain historical.')
+    if visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates:
+        notes.append('Combined visual adjustment is PREVIEW ONLY; the 19 prior records remain historical.')
     if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
@@ -3493,6 +3623,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates and status == 'A' and path == VISUAL_TEST:
+            changes.append(f"Scoped combined visual preview tests {verb}: {path}")
+            continue
         if enrollment_hero_preview and enrollment_dec11_preview and letter_dates and status == 'A' and path == ENROLLMENT_HERO_TEST:
             changes.append(f"Scoped Enrollment hero preview tests {verb}: {path}")
             continue
@@ -3875,7 +4008,7 @@ def main():
         if letter_dates:
             script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
             if dec14_preview:
-                hosted_revision = ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
+                hosted_revision = VISUAL_HOSTED if visual_preview else ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
                 expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{hosted_revision}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
                 notes.append('Deployed letter check is against the currently hosted sandbox only; after deployment separately verify the candidate query URL and bytes.')
             else:
