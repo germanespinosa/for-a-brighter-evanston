@@ -11,7 +11,7 @@ const fmt=n=>n.toLocaleString('en-US');
     const now=['Dawes','Dewey','Foster','Lincoln','Lincolnwood','Oakton','Orrington','Walker','Washington','Willard','King Arts','Chute','Haven','Nichols'];
     const el=root.querySelector("#" + 'bldgs');
     if(el)el.innerHTML=now.map(n=>sch(n==='Dewey'||n==='Lincolnwood'?'out':'',n)).join('');
-    const a=root.querySelector("#" + 'b1967');if(a)a.innerHTML=Array.from({length:20},(_,i)=>sch(i>=13?'gone':'','')).join('');
+    const a=root.querySelector("#" + 'b1967');if(a)a.innerHTML=Array.from({length:20},()=>sch('','')).join('');
     const b=root.querySelector("#" + 'b2026');if(b)b.innerHTML=Array.from({length:14},()=>sch('','')).join('');
   }
 
