@@ -1185,9 +1185,11 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False,
                       fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False,
                       dec14_file=None, dec14_digest=None, require_dec14=False, historical_dec14=False,
-                      historical_hero=False, historical_visual=False, historical_icons=False):
+                      historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False):
     # Evaluate the previous authorization against its immutable Git objects;
     # the new stage independently checks every current working byte.
+    if historical_numbers and not historical_icons:
+        raise ValueError('Numbers Moved bridge requires historical icon validation')
     if historical_icons and not historical_visual:
         raise ValueError('icons bridge requires historical visual validation')
     if historical_visual and not historical_hero:
@@ -1894,8 +1896,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             raise ValueError('cannot verify current remote refs') from error
-        expected_hosted = ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
-        expected_live = ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE if historical_dec14 else DEC14_LIVE
+        expected_hosted = NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
+        expected_live = NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE if historical_dec14 else DEC14_LIVE
         if set(remote) != {expected_live + '\trefs/heads/main', expected_hosted + '\trefs/heads/sandbox/home-hearings-resources'}:
             raise ValueError('current remote main or hosted sandbox changed')
     all_changes = entries(LETTER_DATES_BASE, eval_head)
@@ -2096,6 +2098,159 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
     return {LETTER_DATES_SCRIPT, LETTER_DATES_CHECKER, LETTER_DATES_TEST}
 
 
+NUMBERS_MOVED_LIVE = 'cc33f7a2f0812fed27e55383cc025cf254c4c3c3'
+NUMBERS_MOVED_HOSTED = '31f1dc9dcd069d9753ca8542a03f399eb76bdc12'
+NUMBERS_MOVED_PREVIOUS_DIGEST = '8ca69da0ff4d95c8c0256d844f66e4d74ae00f328aad8993f95d8acb61d08948'
+NUMBERS_MOVED_CONTENT = '5cb21d64706df4a57072b010c877a7acfa449144'
+NUMBERS_MOVED_TREE = '76be65b2f4c4343c6c888cb4d8697cc425b65412'
+NUMBERS_MOVED_SOURCE = '84766927bfdc72d9f0af3acdd25e6e491d488d74c3ed0e71c430e39463ad98ed'
+NUMBERS_MOVED_TEST = 'scripts/tests/test_numbers_moved_preview.py'
+NUMBERS_MOVED_PAGES = {'en': 'articles/the-numbers-moved/index.html', 'es': 'es/articulos/las-cifras-cambiaron/index.html'}
+NUMBERS_MOVED_CSS = {'en': 'assets/css/numbers-moved-en.css', 'es': 'assets/css/numbers-moved-es.css'}
+NUMBERS_MOVED_HASHES = {
+    'articles/the-numbers-moved/index.html': 'd841245037a184090fa63341ee6bd54005466d59a10f016673a04a0f538b5617',
+    'es/articulos/las-cifras-cambiaron/index.html': 'a51798796ab5ff026d4a6319afb3607df6e66bac808a0f1c023237aa39f4155f',
+    'assets/css/numbers-moved-en.css': 'ddaf6563611951c95446e2c204b82a1b7ca6bfe36d9023e871f24faaad42cb3c',
+    'assets/css/numbers-moved-es.css': '85bb8f5aa1bc196e69712b27f20541ceb6ceec18f681b56e858c3d9cf1f989a0',
+    'assets/img/numbers-moved/thumbnail-en.jpg': 'dce068190f44d5e31f1c5f7afdb1a818f3fbd8167ee01361792684460ddee045',
+    'assets/img/numbers-moved/thumbnail-es.jpg': '7e5cf9ebe19283946401b29a7269319cf3529c0cc9740d42e23af5e58cdbd361',
+    'assets/img/numbers-moved/share-en.png': '30cd4e58990fcd976aa05521563cf75ed834858bf740b259e80118b080fd5a00',
+    'assets/img/numbers-moved/share-es.png': '5977da35f7ecedb13beedd396e714b48def9965a9346c87a20185d1cba810948',
+}
+# These text and anchor digests are independently derived from the two supplied
+# standalone HTML bodies; only the language-switch destination is normalized.
+NUMBERS_MOVED_BODY_HASHES = {
+    'en': ('c49778b50b0f086a30bf0047dd09fc0a7b1f342b0bf4e18eb333dedbcfe99e11', 'b34e238c276996f54bc7520504ad1494deda2c3016e09c16de41153f58f29506'),
+    'es': ('b633fe720f52c4825fff61c627290df5007c57d4d4c20739d11790f2754948eb', 'f50ca3c752841b036d87b15e752250ffd64f10a51a622a6e17257bddbb874080'),
+}
+
+
+def numbers_moved_source_problem(body, lang):
+    class SourceText(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.skip, self.text, self.href = 0, [], []
+        def handle_starttag(self, tag, attrs):
+            if tag in ('style', 'script'):
+                self.skip += 1
+            if tag == 'a':
+                value = dict(attrs).get('href', '')
+                self.href.append('LANG_SWITCH' if value in ('The_Numbers_Moved_EN.html', 'The_Numbers_Moved_ES.html', '{{ page.alt_url | relative_url }}') else value)
+        def handle_endtag(self, tag):
+            if tag in ('style', 'script'):
+                self.skip -= 1
+        def handle_data(self, data):
+            if not self.skip:
+                self.text.append(data)
+    parser = SourceText()
+    parser.feed(body)
+    text = ' '.join(' '.join(parser.text).split())
+    hashes = (hashlib.sha256(text.encode()).hexdigest(), hashlib.sha256(json.dumps(parser.href, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest())
+    if len(parser.href) != 30 or hashes != NUMBERS_MOVED_BODY_HASHES[lang]:
+        return 'source text or source anchors differ'
+    return None
+
+NUMBERS_MOVED_CORRECTIONS = {'en': [('<p>The deficit is real. No one is saying the increased operating reserves solve it. But closing schools '
+         "doesn't solve it either. The District's newest projection already assumes both closures and both "
+         'building sales, and it still shows spending above revenue every year starting in 2030, with the gap '
+         "growing to about $9 million in 2032 alone. Reserves fall below the District's own three-month minimum "
+         'by 2031 and to two months by 2032.</p>\n',
+         '<p>The deficit is real. No one is saying the increased operating reserves solve it. But closing schools '
+         "doesn't solve it either. The District's newest projection already assumes both closures and both "
+         'building sales. The projection shows a negative result after other financing sources and uses in each '
+         'year from FY2030 through FY2032, reaching about $9 million in FY2032. Reserves fall below the '
+         "District's own three-month minimum by 2031 and to two months by 2032.</p>\n"),
+        ('<div class="b"><div class="tg">What D65\'s own numbers show</div><ul><li><b>No balanced budget after '
+         '2029.</b> Spending tops revenue in 2030, 2031 and 2032.</li><li><b>A $9 million deficit in 2032 '
+         'alone.</b></li><li><b>A shrinking fund balance,</b> down to two months of spending by 2032.</li><li>All '
+         'of this <b>with both schools already closed.</b></li></ul></div></div>\n',
+         '<div class="b"><div class="tg">What D65\'s own numbers show</div><ul><li><b>Annual decreases after '
+         'financing.</b> Revenue exceeds expenditures in FY2030 and FY2031 before other financing uses; in '
+         'FY2032, expenditures exceed revenue.</li><li><b>About a $9 million decrease in fund balance in '
+         'FY2032.</b></li><li><b>A shrinking fund balance,</b> down to two months of spending by '
+         '2032.</li><li>All of this <b>with both schools already closed.</b></li></ul></div></div>\n'),
+        ("<p>That barely dents a gap that grows every year. The $9 million deficit in 2032 is what's left "
+         "<b>after</b> these savings are counted. Uprooting hundreds of kids for that doesn't stop the problem. "
+         'It only makes the real fix harder.</p>\n',
+         '<p>That barely dents an annual fund-balance decrease that grows each year from FY2030 through FY2032. '
+         "The approximately $9 million decrease in FY2032 is what's left <b>after</b> these savings are counted. "
+         "Uprooting hundreds of kids for that doesn't stop the problem. It only makes the real fix harder.</p>\n"),
+        ('<blockquote>"The report says overcoming a structural deficit requires a referendum, and the '
+         "administration's own Dec. 8 figures shows the same: expenses will exceed revenues in FY 2030 and beyond "
+         'even after closing two schools."<cite>Dave Azari, Dewey parent and operations professional, to the <a '
+         'href="https://evanstonroundtable.com/2026/12/09/new-report-says-district-65-plan-takes-concrete-actions-to-address-budget-woes-but-referendum-is-likely-necessary/">Evanston '
+         'RoundTable</a>, Dec. 9</cite></blockquote>\n',
+         '<blockquote>"The report says overcoming a structural deficit requires a referendum, and the '
+         "administration's own Dec. 8 figures shows the same: expenses will exceed revenues in FY 2030 and beyond "
+         'even after closing two schools."<cite>Dave Azari, Dewey parent and operations professional, to the <a '
+         'href="https://evanstonroundtable.com/2026/12/09/new-report-says-district-65-plan-takes-concrete-actions-to-address-budget-woes-but-referendum-is-likely-necessary/">Evanston '
+         'RoundTable</a>, Dec. 9</cite></blockquote>\n'
+         "<p>In the District's v13 table, revenue exceeds expenditures by $3.97 million in FY2030 and $1.71 "
+         'million in FY2031; in FY2032, expenditures exceed revenue by $3.10 million. The projected fund balance '
+         'decreases in each of those years after other financing sources and uses.</p>\n')],
+ 'es': [('<p>El déficit es real. Nadie dice que el aumento de las reservas operativas lo resuelva. Pero cerrar '
+         'escuelas tampoco lo resuelve. La proyección más reciente del Distrito ya incluye ambos cierres y la '
+         'venta de ambos edificios, y aun así muestra gastos mayores que los ingresos cada año a partir de 2030, '
+         'con una brecha que llega a unos $9 millones solo en 2032. Las reservas caen por debajo del propio '
+         'mínimo de tres meses del Distrito para 2031 y a dos meses para 2032.</p>\n',
+         '<p>El déficit es real. Nadie dice que el aumento de las reservas operativas lo resuelva. Pero cerrar '
+         'escuelas tampoco lo resuelve. La proyección más reciente del Distrito ya incluye ambos cierres y la '
+         'venta de ambos edificios. La proyección muestra un resultado negativo después de otras fuentes y usos '
+         'de financiamiento en cada año fiscal de 2030 a 2032, que alcanza unos $9 millones en 2032. Las reservas '
+         'caen por debajo del propio mínimo de tres meses del Distrito para 2031 y a dos meses para 2032.</p>\n'),
+        ('<div class="b"><div class="tg">Lo que muestran las propias cifras del D65</div><ul><li><b>Ningún '
+         'presupuesto equilibrado después de 2029.</b> Los gastos superan los ingresos en 2030, 2031 y '
+         '2032.</li><li><b>Un déficit de $9 millones solo en 2032.</b></li><li><b>Un saldo del fondo cada vez '
+         'menor,</b> hasta dos meses de gastos en 2032.</li><li>Todo esto <b>con ambas escuelas ya '
+         'cerradas.</b></li></ul></div></div>\n',
+         '<div class="b"><div class="tg">Lo que muestran las propias cifras del D65</div><ul><li><b>Disminuciones '
+         'anuales después del financiamiento.</b> Los ingresos superan los gastos en los años fiscales 2030 y '
+         '2031 antes de otros usos de financiamiento; en 2032, los gastos superan los ingresos.</li><li><b>Una '
+         'disminución de unos $9 millones en el saldo del fondo en el año fiscal 2032.</b></li><li><b>Un saldo '
+         'del fondo cada vez menor,</b> hasta dos meses de gastos en 2032.</li><li>Todo esto <b>con ambas '
+         'escuelas ya cerradas.</b></li></ul></div></div>\n'),
+        ('<p>Eso apenas hace mella en una brecha que crece cada año. El déficit de $9 millones en 2032 es lo que '
+         'queda <b>después</b> de contar estos ahorros. Desarraigar a cientos de niños por eso no detiene el '
+         'problema. Solo hace más difícil la verdadera solución.</p>\n',
+         '<p>Eso apenas hace mella en una disminución anual del saldo del fondo que crece cada año fiscal de 2030 '
+         'a 2032. La disminución de unos $9 millones en 2032 es lo que queda <b>después</b> de contar estos '
+         'ahorros. Desarraigar a cientos de niños por eso no detiene el problema. Solo hace más difícil la '
+         'verdadera solución.</p>\n'),
+        ('<blockquote>"El informe dice que superar un déficit estructural requiere un referéndum, y las propias '
+         'cifras de la administración del 8 de diciembre muestran lo mismo: los gastos superarán a los ingresos '
+         'en el año fiscal 2030 y después, incluso tras cerrar dos escuelas".<cite>Dave Azari, padre de Dewey y '
+         'profesional de operaciones, al <a '
+         'href="https://evanstonroundtable.com/2026/12/09/new-report-says-district-65-plan-takes-concrete-actions-to-address-budget-woes-but-referendum-is-likely-necessary/">Evanston '
+         'RoundTable</a>, 9 de dic. (traducido del inglés)</cite></blockquote>\n',
+         '<blockquote>"El informe dice que superar un déficit estructural requiere un referéndum, y las propias '
+         'cifras de la administración del 8 de diciembre muestran lo mismo: los gastos superarán a los ingresos '
+         'en el año fiscal 2030 y después, incluso tras cerrar dos escuelas".<cite>Dave Azari, padre de Dewey y '
+         'profesional de operaciones, al <a '
+         'href="https://evanstonroundtable.com/2026/12/09/new-report-says-district-65-plan-takes-concrete-actions-to-address-budget-woes-but-referendum-is-likely-necessary/">Evanston '
+         'RoundTable</a>, 9 de dic. (traducido del inglés)</cite></blockquote>\n'
+         '<p>En la tabla v13 del Distrito, los ingresos superan los gastos por $3.97 millones en el año fiscal '
+         '2030 y $1.71 millones en el año fiscal 2031; en 2032, los gastos superan los ingresos por $3.10 '
+         'millones. El saldo proyectado del fondo disminuye en cada uno de esos años después de otras fuentes y '
+         'usos de financiamiento.</p>\n')]}
+NUMBERS_MOVED_ORIGINAL_PAGE_SHA256 = {
+    'en': '90fa3a1ccc81714fb35686467dcffd167765c7f34569c3441f3fa6886db268e3',
+    'es': '9727c1385eef7621b2f6bf6a43ce55523e158dcd8e1fb03efae58f58060e955f',
+}
+
+
+def numbers_moved_corrected_source_problem(text, lang):
+    # Reverse the exact approved substitutions to the original integrated bytes.
+    # This does not require the undeployed original commit to remain reachable.
+    restored = text
+    for before, after in reversed(NUMBERS_MOVED_CORRECTIONS[lang]):
+        if restored.count(after) != 1:
+            return 'corrected passage missing, duplicated or altered'
+        restored = restored.replace(after, before, 1)
+    if hashlib.sha256(restored.encode('utf-8')).hexdigest() != NUMBERS_MOVED_ORIGINAL_PAGE_SHA256[lang]:
+        return 'unapproved change outside the corrected passages'
+    return numbers_moved_source_problem(split_front_matter(restored)[1], lang)
+
+
 # The icon adjustment is strictly preview-only, never a vote or release.
 ICONS1967_LIVE = '62f1508a4b160c0050220f8b5e43be139d70a982'
 ICONS1967_HOSTED = '3bbde2d8feffbb8280bc1723afc2011078836916'
@@ -2175,7 +2330,9 @@ def enrollment_hero_deletions_match(before, after):
             and before.replace(banner, b'', 1).replace(hero + image, hero, 1) == after)
 
 
-def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False, historical_visual=False, historical_icons=False):
+def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False):
+    if historical_numbers and not historical_icons:
+        raise ValueError('Numbers Moved bridge requires historical icon validation')
     if historical_icons and not historical_visual:
         raise ValueError('icons bridge requires historical visual validation')
     if historical_visual and not historical_hero:
@@ -2202,11 +2359,11 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
             raise ValueError('Enrollment Dec11 sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment Dec11 current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment Dec11 current remote refs changed')
     if (git('rev-parse', ENROLLMENT_DEC11_CONTENT + '^{tree}').strip() != ENROLLMENT_DEC11_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_DEC11_CONTENT).split() != [ENROLLMENT_DEC11_CONTENT, ENROLLMENT_DEC11_HOSTED]
@@ -2261,7 +2418,9 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
     return True
 
 
-def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical_visual=False, historical_icons=False):
+def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical_visual=False, historical_icons=False, historical_numbers=False):
+    if historical_numbers and not historical_icons:
+        raise ValueError('Numbers Moved bridge requires historical icon validation')
     if historical_icons and not historical_visual:
         raise ValueError('icons bridge requires historical visual validation')
     if historical_visual and digest != VISUAL_PREVIOUS_DIGEST:
@@ -2286,11 +2445,11 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical
             raise ValueError('Enrollment hero sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment hero current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment hero current remote refs changed')
     if (git('rev-parse', ENROLLMENT_HERO_CONTENT + '^{tree}').strip() != ENROLLMENT_HERO_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_HERO_CONTENT).split() != [ENROLLMENT_HERO_CONTENT, ENROLLMENT_HERO_HOSTED]
@@ -2342,7 +2501,9 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical
     return True
 
 
-def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=False):
+def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=False, historical_numbers=False):
+    if historical_numbers and not historical_icons:
+        raise ValueError('Numbers Moved bridge requires historical icon validation')
     if historical_icons and digest != ICONS1967_PREVIOUS_DIGEST:
         raise ValueError('historical visual record pin mismatch')
     record = numbers_record(filename, digest)
@@ -2365,11 +2526,11 @@ def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=Fa
             raise ValueError('visual sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('visual current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('visual current remote refs changed')
     if (git('rev-parse', VISUAL_CONTENT + '^{tree}').strip() != VISUAL_TREE
             or git('rev-list', '--parents', '-n', '1', VISUAL_CONTENT).split() != [VISUAL_CONTENT, VISUAL_HOSTED]
@@ -2425,20 +2586,22 @@ def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=Fa
     return True
 
 
-def load_icons1967_preview(filename, digest, base, sandbox_url):
+def load_icons1967_preview(filename, digest, base, sandbox_url, historical_numbers=False):
+    if historical_numbers and digest != NUMBERS_MOVED_PREVIOUS_DIGEST:
+        raise ValueError('historical 1967 icon record pin mismatch')
     record = numbers_record(filename, digest)
     keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'hosted_commit',
             'candidate_commit', 'candidate_tree', 'head_commit', 'previous_record_sha256', 'files'}
-    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    head = NUMBERS_MOVED_HOSTED if historical_numbers else git('rev-parse', '--verify', 'HEAD^{commit}').strip()
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != 'icons1967-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != ICONS1967_SOURCE
-            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['checkout'] != ('/home/german/fabian-workspaces/enrollment-1967-icons-local' if historical_numbers else str(ROOT.resolve())) or base != 'origin/main'
             or record['base_commit'] != ICONS1967_LIVE or record['hosted_commit'] != ICONS1967_HOSTED
             or record['candidate_commit'] != ICONS1967_CONTENT or record['candidate_tree'] != ICONS1967_TREE
             or record['head_commit'] != head or record['previous_record_sha256'] != ICONS1967_PREVIOUS_DIGEST
-            or git('branch', '--show-current').strip() != 'review/enrollment-1967-icons-local'):
+            or (not historical_numbers and git('branch', '--show-current').strip() != 'review/enrollment-1967-icons-local')):
         raise ValueError('icons1967 record identity, source, checkout or base mismatch')
     if sandbox_url:
         url = urlsplit(sandbox_url)
@@ -2446,11 +2609,11 @@ def load_icons1967_preview(filename, digest, base, sandbox_url):
             raise ValueError('icons1967 sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != ICONS1967_LIVE
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('icons1967 current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {ICONS1967_LIVE + '\trefs/heads/main', ICONS1967_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE) + '\trefs/heads/main', (NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('icons1967 current remote refs changed')
     if (git('rev-parse', ICONS1967_CONTENT + '^{tree}').strip() != ICONS1967_TREE
             or git('rev-list', '--parents', '-n', '1', ICONS1967_CONTENT).split() != [ICONS1967_CONTENT, ICONS1967_HOSTED]
@@ -2476,11 +2639,88 @@ def load_icons1967_preview(filename, digest, base, sandbox_url):
     script = after.decode('utf-8')
     if re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|import|require)\s*\(|\b(?:document\.write|document\.cookie|location)\b|(?:https?:)?//|createElement\s*\(\s*[\'"]form', script, re.I):
         raise ValueError('icons1967 script contains unapproved network, form or dynamic execution')
-    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+    if not historical_numbers and (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
             or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
             or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
         raise ValueError('icons1967 preview requires clean checkout without ignored files or hidden index flags')
     approved = nov16_inventory(record, {ENROLLMENT_SCRIPT, LETTER_DATES_CHECKER, ICONS1967_TEST})
+    tracked = []
+    for entry in git('ls-tree', '-r', '-z', head).split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or (not historical_numbers and (any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111))):
+            raise ValueError(f'{name}: tracked files must be regular non-executable files without symlinks')
+        tracked.append((metadata.split()[2], name))
+    result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
+    contents = BytesIO(result.stdout)
+    script_uses = set()
+    for oid, name in tracked:
+        header = contents.readline().split()
+        if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
+            raise ValueError(f'{name}: cannot read committed blob')
+        data = contents.read(int(header[2]))
+        if contents.read(1) != b'\n' or (not historical_numbers and (ROOT / name).read_bytes() != data):
+            raise ValueError(f'{name}: tracked working bytes differ from committed blob')
+        if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
+            raise ValueError(f'{name}: record inventory digest mismatch')
+        if name.endswith(('.html', '.md', '.liquid', '.markdown')) and b'enrollment-article.js' in data:
+            script_uses.add(name)
+    page = blob(head, ENROLLMENT_PAGE).decode('utf-8') if historical_numbers else (ROOT / ENROLLMENT_PAGE).read_text(encoding='utf-8')
+    fm = parse_front_matter(split_front_matter(page)[0])
+    if script_uses != {ENROLLMENT_PAGE} or page.count('enrollment-article.js') != 1 or fm.get('scripts') != ['enrollment-article.js']:
+        raise ValueError('icons1967 script must load only on the approved English article')
+    return True
+
+
+def load_numbers_moved_preview(filename, digest, base, sandbox_url):
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'hosted_commit',
+            'candidate_commit', 'candidate_tree', 'head_commit', 'previous_record_sha256', 'files'}
+    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'numbers-moved-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or not isinstance(record['source'], dict)
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != NUMBERS_MOVED_SOURCE
+            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['base_commit'] != NUMBERS_MOVED_LIVE or record['hosted_commit'] != NUMBERS_MOVED_HOSTED
+            or record['candidate_commit'] != NUMBERS_MOVED_CONTENT or record['candidate_tree'] != NUMBERS_MOVED_TREE
+            or record['head_commit'] != head or record['previous_record_sha256'] != NUMBERS_MOVED_PREVIOUS_DIGEST
+            or git('branch', '--show-current').strip() != 'preview/numbers-moved-corrected-preview-local'):
+        raise ValueError('Numbers Moved record identity, source, checkout or base mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if url.scheme != 'https' or url.netloc != 'forabrighterevanston.org' or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment:
+            raise ValueError('Numbers Moved sandbox URL mismatch')
+    if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != NUMBERS_MOVED_LIVE
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+        raise ValueError('Numbers Moved current origin or base mismatch')
+    remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
+    if set(remote) != {NUMBERS_MOVED_LIVE + '\trefs/heads/main', NUMBERS_MOVED_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+        raise ValueError('Numbers Moved current remote refs changed')
+    if (git('rev-parse', NUMBERS_MOVED_CONTENT + '^{tree}').strip() != NUMBERS_MOVED_TREE
+            or git('rev-list', '--parents', '-n', '1', NUMBERS_MOVED_CONTENT).split() != [NUMBERS_MOVED_CONTENT, NUMBERS_MOVED_HOSTED]
+            or git('rev-list', '--parents', '-n', '1', head).split() != [head, NUMBERS_MOVED_CONTENT]):
+        raise ValueError('Numbers Moved content and checker require exact sole parents and tree')
+    def changes(start, end):
+        parts = git('diff', '--no-renames', '--name-status', '-z', start, end).split('\0')
+        return list(zip(parts[0::2], parts[1::2]))
+    content = {('A', path) for path in NUMBERS_MOVED_HASHES}
+    child = {('M', LETTER_DATES_CHECKER), ('A', NUMBERS_MOVED_TEST)}
+    if (set(changes(NUMBERS_MOVED_HOSTED, NUMBERS_MOVED_CONTENT)) != content or len(changes(NUMBERS_MOVED_HOSTED, NUMBERS_MOVED_CONTENT)) != 8
+            or set(changes(NUMBERS_MOVED_CONTENT, head)) != child or len(changes(NUMBERS_MOVED_CONTENT, head)) != 2
+            or set(changes(NUMBERS_MOVED_HOSTED, head)) != content | child or len(changes(NUMBERS_MOVED_HOSTED, head)) != 10):
+        raise ValueError('Numbers Moved exact ten-path inventory mismatch')
+    changes(NUMBERS_MOVED_LIVE, head)  # ordinary report also compares real main and merge base
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
+        raise ValueError('Numbers Moved preview requires clean checkout without ignored files or hidden index flags')
+    approved = nov16_inventory(record, set(NUMBERS_MOVED_HASHES) | {LETTER_DATES_CHECKER, NUMBERS_MOVED_TEST})
     tracked = []
     for entry in git('ls-tree', '-r', '-z', 'HEAD').split('\0'):
         if not entry:
@@ -2493,7 +2733,7 @@ def load_icons1967_preview(filename, digest, base, sandbox_url):
         tracked.append((metadata.split()[2], name))
     result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
     contents = BytesIO(result.stdout)
-    script_uses = set()
+    css_uses = {lang: set() for lang in NUMBERS_MOVED_PAGES}
     for oid, name in tracked:
         header = contents.readline().split()
         if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
@@ -2503,12 +2743,35 @@ def load_icons1967_preview(filename, digest, base, sandbox_url):
             raise ValueError(f'{name}: tracked working bytes differ from committed blob')
         if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
             raise ValueError(f'{name}: record inventory digest mismatch')
-        if name.endswith(('.html', '.md', '.liquid', '.markdown')) and b'enrollment-article.js' in data:
-            script_uses.add(name)
-    page = (ROOT / ENROLLMENT_PAGE).read_text(encoding='utf-8')
-    fm = parse_front_matter(split_front_matter(page)[0])
-    if script_uses != {ENROLLMENT_PAGE} or page.count('enrollment-article.js') != 1 or fm.get('scripts') != ['enrollment-article.js']:
-        raise ValueError('icons1967 script must load only on the approved English article')
+        if name in NUMBERS_MOVED_HASHES and hashlib.sha256(data).hexdigest() != NUMBERS_MOVED_HASHES[name]:
+            raise ValueError(f'{name}: exact reviewed content digest mismatch')
+        if name.endswith(('.html', '.md', '.liquid', '.markdown')):
+            for lang, css in NUMBERS_MOVED_CSS.items():
+                if Path(css).name.encode() in data:
+                    css_uses[lang].add(name)
+    for lang, name in NUMBERS_MOVED_PAGES.items():
+        text = (ROOT / name).read_text(encoding='utf-8')
+        front, body = split_front_matter(text)
+        fm = parse_front_matter(front)
+        expected_alt = '/es/articulos/las-cifras-cambiaron/' if lang == 'en' else '/articles/the-numbers-moved/'
+        if (css_uses[lang] != {name} or text.count(Path(NUMBERS_MOVED_CSS[lang]).name) != 1
+                or fm.get('css') != Path(NUMBERS_MOVED_CSS[lang]).name or fm.get('scripts') not in (None, [])
+                or fm.get('lang') != lang or fm.get('alt_url') != expected_alt
+                or fm.get('share_image') != f'/assets/img/numbers-moved/share-{lang}.png'
+                or ('DRAFT' if lang == 'en' else 'BORRADOR') not in fm.get('share_title', '')
+                or body.count('class="numbers-moved-article"') != 1):
+            raise ValueError(f'{name}: page scope, language, metadata or script mismatch')
+        if numbers_moved_corrected_source_problem(text, lang) or any(rx.search(body) for rx, _ in UNSAFE):
+            raise ValueError(f'{name}: source text, anchors or generic HTML safety mismatch')
+        if body.count('height:calc((100% - 50px) * 0.545)') != 1 or body.count('height:calc((100% - 50px) * 0.87)') != 1:
+            raise ValueError(f'{name}: approved chart scale mismatch')
+        thumbnail = f"{{{{ '/assets/img/numbers-moved/thumbnail-{lang}.jpg' | relative_url }}}}"
+        if body.count(thumbnail) != 1:
+            raise ValueError(f'{name}: exact source thumbnail link mismatch')
+        css = (ROOT / NUMBERS_MOVED_CSS[lang]).read_text(encoding='utf-8')
+        problem = scoped_css_problem(css, '.numbers-moved-article')
+        if problem or re.search(r'\burl\s*\(', css, re.I) or '.numbers-moved-article .rcol i{flex-shrink:0}' not in css:
+            raise ValueError(f'{NUMBERS_MOVED_CSS[lang]}: {problem or "URL or chart scope mismatch"}')
     return True
 
 
@@ -3431,6 +3694,8 @@ def main():
     ap.add_argument("--visual-preview-review-sha256", help="independently reviewed SHA-256 of combined visual record")
     ap.add_argument("--icons1967-preview-approval-file", help="private exact 1967 icon preview record")
     ap.add_argument("--icons1967-preview-review-sha256", help="independently reviewed SHA-256 of 1967 icon record")
+    ap.add_argument("--numbers-moved-preview-approval-file", help="private exact bilingual Numbers Moved preview record")
+    ap.add_argument("--numbers-moved-preview-review-sha256", help="independently reviewed SHA-256 of Numbers Moved record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -3475,10 +3740,18 @@ def main():
     vulnerable_preview = False
     fullwidth_preview = False
     dec14_preview = False
+    numbers_moved_preview = False
+    if args.numbers_moved_preview_approval_file or args.numbers_moved_preview_review_sha256:
+        try:
+            numbers_moved_preview = load_numbers_moved_preview(args.numbers_moved_preview_approval_file, args.numbers_moved_preview_review_sha256, args.base, args.url)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            blocking.append(f'Invalid Numbers Moved preview approval: {error}')
+    elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_MOVED_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
+        blocking.append('Numbers Moved content requires its separate exact preview record.')
     icons1967_preview = False
     if args.icons1967_preview_approval_file or args.icons1967_preview_review_sha256:
         try:
-            icons1967_preview = load_icons1967_preview(args.icons1967_preview_approval_file, args.icons1967_preview_review_sha256, args.base, args.url)
+            icons1967_preview = load_icons1967_preview(args.icons1967_preview_approval_file, args.icons1967_preview_review_sha256, args.base, args.url, historical_numbers=numbers_moved_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid icons1967 preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ICONS1967_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3486,7 +3759,7 @@ def main():
     visual_preview = False
     if args.visual_preview_approval_file or args.visual_preview_review_sha256:
         try:
-            visual_preview = load_visual_preview(args.visual_preview_approval_file, args.visual_preview_review_sha256, args.base, args.url, historical_icons=icons1967_preview)
+            visual_preview = load_visual_preview(args.visual_preview_approval_file, args.visual_preview_review_sha256, args.base, args.url, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid visual preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', VISUAL_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3495,7 +3768,7 @@ def main():
     if args.enrollment_hero_preview_approval_file or args.enrollment_hero_preview_review_sha256:
         try:
             enrollment_hero_preview = load_enrollment_hero_preview(args.enrollment_hero_preview_approval_file,
-                args.enrollment_hero_preview_review_sha256, args.base, args.url, historical_visual=visual_preview, historical_icons=icons1967_preview)
+                args.enrollment_hero_preview_review_sha256, args.base, args.url, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment hero preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_HERO_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3505,7 +3778,7 @@ def main():
         try:
             enrollment_dec11_preview = load_enrollment_dec11_preview(
                 args.enrollment_dec11_preview_approval_file, args.enrollment_dec11_preview_review_sha256,
-                args.base, args.url, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview)
+                args.base, args.url, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment Dec11 preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_DEC11_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3543,7 +3816,7 @@ def main():
                 fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256),
                 args.dec14_vote_preview_approval_file, args.dec14_vote_preview_review_sha256,
                 bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256),
-                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview)
+                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview)
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -3579,6 +3852,10 @@ def main():
         notes.append('Combined visual adjustment is PREVIEW ONLY; the 19 prior records remain historical.')
     if icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates:
         notes.append('1967 icon adjustment is PREVIEW ONLY; all 20 prior records remain historical.')
+    numbers_moved_ready = bool(numbers_moved_preview and icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates)
+    if numbers_moved_ready:
+        notes.append('Numbers Moved is PUBLIC PREVIEW ONLY; 21 prior records remain historical. No vote or publication is authorized.')
+        warnings.append('Numbers Moved: financing wording is corrected but the attributed quotation remains; the requester reports the reserve comparison was confirmed, not independently verified here. No vote or publication is authorized.')
     if numbers and not kids:
         notes.append("Numbers preview only: five source-link placeholders remain, DRAFT figures require confirmation, and the article is English-only. No vote or publication is authorized.")
     if kids:
@@ -3758,6 +4035,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if numbers_moved_ready and status == 'A' and (path == NUMBERS_MOVED_TEST or path in NUMBERS_MOVED_CSS.values()):
+            changes.append(f"Exact scoped Numbers Moved preview checker/CSS {verb}: {path}")
+            continue
         if icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates and status == 'A' and path == ICONS1967_TEST:
             changes.append(f"Scoped 1967 icon preview tests {verb}: {path}")
             continue
@@ -4024,6 +4304,8 @@ def main():
                         continue
                     if enrollment_preview and path == ENROLLMENT_PAGE and ((k == 'css' and fm[k] == 'enrollment-article.css') or (k == 'scripts' and fm[k] == ['enrollment-article.js'])):
                         continue
+                    if numbers_moved_ready and k == 'css' and path in NUMBERS_MOVED_PAGES.values() and fm[k] == Path(NUMBERS_MOVED_CSS[fm['lang']]).name:
+                        continue
                     blocking.append(f"{label}: new pages can't set {k!r}; that changes how the site works.")
         base_text = git_show(args.base, path)
         if base_text is not None:
@@ -4146,7 +4428,7 @@ def main():
         if letter_dates:
             script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
             if dec14_preview:
-                hosted_revision = ICONS1967_HOSTED if icons1967_preview else VISUAL_HOSTED if visual_preview else ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
+                hosted_revision = NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED if icons1967_preview else VISUAL_HOSTED if visual_preview else ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
                 expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{hosted_revision}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
                 notes.append('Deployed letter check is against the currently hosted sandbox only; after deployment separately verify the candidate query URL and bytes.')
             else:
@@ -4155,19 +4437,23 @@ def main():
             if problem:
                 blocking.append(problem)
         if icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates:
-            expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{ICONS1967_HOSTED}:{ENROLLMENT_SCRIPT}'], check=True, capture_output=True).stdout
+            script_revision = NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED
+            expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{script_revision}:{ENROLLMENT_SCRIPT}'], check=True, capture_output=True).stdout
             problem = served_icons1967_problem(urljoin(base_url, ENROLLMENT_SCRIPT), expected_script)
             if problem:
                 blocking.append(problem)
             notes.append('Enrollment script check is against the currently hosted sandbox only; after deployment verify exact candidate bytes at the ordinary URL, including cache behavior.')
         # Load all changed pages at once, then check every unique same-site
         # link at once; messages are reported in the same order as before.
-        page_urls = [urljoin(base_url, page_url(path, fm).lstrip("/")) for path, fm, body, st in changed_pages]
+        deployed_pages = [item for item in changed_pages if not (numbers_moved_ready and item[0] in NUMBERS_MOVED_PAGES.values() and item[3] == 'A')]
+        if numbers_moved_ready:
+            notes.append('The two new Numbers Moved routes are absent from the current hosted parent; verify their rendered pages, noindex, banner and assets after deployment.')
+        page_urls = [urljoin(base_url, page_url(path, fm).lstrip("/")) for path, fm, body, st in deployed_pages]
         with ThreadPoolExecutor(max_workers=LINK_WORKERS) as pool:
             fetched = list(pool.map(fetch, page_urls))
         checked = set()
         to_check = []  # (page url, tag, link, full url) in report order
-        for (path, fm, body, st), url, (code, html) in zip(changed_pages, page_urls, fetched):
+        for (path, fm, body, st), url, (code, html) in zip(deployed_pages, page_urls, fetched):
             if code != 200:
                 blocking.append(f"{url} doesn't load (HTTP {code}).")
                 continue
