@@ -31,13 +31,6 @@
   <div class="cx-wrap cx-hero__inner">
     <div class="cx-hero__copy">
       <p class="cx-eyebrow cx-eyebrow--gold">{% if es %}Cierres de escuelas del Distrito 65{% else %}District 65 school closures{% endif %}</p>
-      <p class="cx-eyebrow cx-eyebrow--gold">{% if es %}Se espera una votación mañana{% else %}Vote expected tomorrow{% endif %}</p>
-      <p class="cx-hero__lead">{% if es %}La sesión pública de la reunión de la junta está programada para el lunes 14 de diciembre a las 6 p. m. La hora exacta de la votación se desconoce.{% else %}The board meeting’s public session is scheduled for Monday, December 14 at 6 p.m. The exact vote time is unknown.{% endif %}</p>
-      <p class="cx-hero__lead">{% if es %}Los comentarios escritos para las audiencias de cierre deben enviarse hoy, domingo 13 de diciembre, antes de las 5 p. m. (hora de Chicago).{% else %}Written closure-hearing comments are due today, Sunday, December 13, by 5 p.m. Chicago time.{% endif %} <a class="cx-link" href="https://district65.net/about/board-of-education/guidelines-for-public-hearings">{% if es %}Directrices del Distrito{% else %}District guidelines{% endif %}</a></p>
-      <div class="cx-btns">
-        <a class="cx-btn cx-btn--gold" href="https://meetings.boardbook.org/Public/Agenda/1247?meeting=781713">{% if es %}Orden del día de la junta{% else %}Board agenda{% endif %}</a>
-        <a class="cx-btn cx-btn--ghost" href="{% if es %}https://forabrighterevanston.org/es/escriba-a-la-junta-issue/{% else %}https://forabrighterevanston.org/home/write-to-the-board-issue/{% endif %}">{% if es %}Escribe a la junta{% else %}Write to the board{% endif %}</a>
-      </div>
       <h1 class="cx-h1" id="hero-title">{% if es %}Apostemos por Evanston. <br><mark class="cx-mark">Apoya al D65.</mark>{% else %}Let's bet on Evanston. <br><mark class="cx-mark">Show up for D65.</mark>{% endif %}</h1>
       <p class="cx-hero__lead">{% if es %}La crisis financiera del D65 es real. Hay que actuar ya. Pero cerrar escuelas no arreglará nuestro presupuesto.{% else %}D65's financial crisis is real. Action is urgent. But closing schools won't fix our budget.{% endif %}</p>
       <p class="cx-hero__strong">{% if es %}Hay palancas que no cierran ninguna escuela, y tenemos la oportunidad de construir un plan mejor.{% else %}There are levers that don't close a school, and we have an opportunity to build a better plan.{% endif %}</p>
@@ -53,11 +46,30 @@
   </div>
 </section>
 
-<section class="cx-section cx-section--white" id="vote-flyer-feature" aria-labelledby="vote-flyer-title">
-  <div class="cx-wrap">
-    <h2 class="cx-h2 cx-h2--md" id="vote-flyer-title">{% if es %}10 razones para decir NO a este plan{% else %}10 Reasons to Say NO to This Plan{% endif %}</h2>
-    <p class="cx-body">{% if es %}Consulta y comparte el volante antes de la reunión de la junta.{% else %}Read and share the flyer before the board meeting.{% endif %}</p>
-    <a class="cx-btn cx-btn--navy" href="{% if es %}https://forabrighterevanston.org/es/recursos/#vote-flyer{% else %}https://forabrighterevanston.org/resources/#vote-flyer{% endif %}">{% if es %}Ver el volante{% else %}See the flyer{% endif %}</a>
+<section class="cx-section--navy" aria-labelledby="home-action-title">
+  <div class="cx-alert__inner">
+    <div>
+      <h2 class="cx-eyebrow cx-eyebrow--gold" id="home-action-title">{% if es %}Se espera una votación mañana{% else %}Vote expected tomorrow{% endif %}</h2>
+      <p>{% if es %}La sesión pública de la reunión de la junta está programada para el lunes 14 de diciembre a las 6 p. m. La hora exacta de la votación se desconoce.{% else %}The board meeting’s public session is scheduled for Monday, December 14 at 6 p.m. The exact vote time is unknown.{% endif %}</p>
+      <p>{% if es %}Los comentarios escritos para las audiencias de cierre deben enviarse hoy, domingo 13 de diciembre, antes de las 5 p. m. (hora de Chicago).{% else %}Written closure-hearing comments are due today, Sunday, December 13, by 5 p.m. Chicago time.{% endif %} <a class="cx-link" href="https://district65.net/about/board-of-education/guidelines-for-public-hearings">{% if es %}Directrices del Distrito{% else %}District guidelines{% endif %}</a></p>
+      <div class="cx-btns">
+        <a class="cx-btn cx-btn--gold" href="https://meetings.boardbook.org/Public/Agenda/1247?meeting=781713">{% if es %}Orden del día de la junta{% else %}Board agenda{% endif %}</a>
+        <a class="cx-btn cx-btn--ghost" href="{% if es %}https://forabrighterevanston.org/es/escriba-a-la-junta-issue/{% else %}https://forabrighterevanston.org/home/write-to-the-board-issue/{% endif %}">{% if es %}Escribe a la junta{% else %}Write to the board{% endif %}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cx-section cx-section--navy cx-grid-bg" id="vote-flyer-feature" aria-labelledby="vote-flyer-title">
+  <div class="cx-wrap cx-split">
+    <div>
+      <h2 class="cx-h2 cx-h2--md" id="vote-flyer-title">{% if es %}10 razones para decir <mark class="cx-mark">NO</mark> a este plan{% else %}10 Reasons to Say <mark class="cx-mark">NO</mark> to This Plan{% endif %}</h2>
+      <p class="cx-body">{% if es %}Consulta y comparte el volante antes de la reunión de la junta.{% else %}Read and share the flyer before the board meeting.{% endif %}</p>
+      <a class="cx-btn cx-btn--gold" href="{% if es %}https://forabrighterevanston.org/es/recursos/#vote-flyer{% else %}https://forabrighterevanston.org/resources/#vote-flyer{% endif %}">{% if es %}Ver el volante{% else %}See the flyer{% endif %}</a>
+    </div>
+    <div>
+      <a href="{% if es %}https://forabrighterevanston.org/es/recursos/#vote-flyer{% else %}https://forabrighterevanston.org/resources/#vote-flyer{% endif %}"><img src="{{ '/assets/img/flyers/10-reasons-current-' | append: page.lang | append: '.png' | relative_url }}" alt="{% if es %}Volante: 10 razones para decir NO a este plan{% else %}Flyer: 10 Reasons to Say NO to This Plan{% endif %}" width="180" height="233" loading="lazy" decoding="async"></a>
+    </div>
   </div>
 </section>
 
