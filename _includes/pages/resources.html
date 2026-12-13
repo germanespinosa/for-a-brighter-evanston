@@ -27,15 +27,15 @@
 
 <section class="cx-section cx-section--white" id="vote-flyer" aria-labelledby="vote-flyer-title">
   <div class="cx-wrap">
-    <h2 class="cx-h2" id="vote-flyer-title">{% if es %}10 cosas que debe saber antes de la votación del lunes{% else %}10 things to know before Monday’s vote{% endif %}</h2>
+    <h2 class="cx-h2" id="vote-flyer-title">{% if es %}10 razones para decir NO a este plan{% else %}10 Reasons to Say NO to This Plan{% endif %}</h2>
     <div class="cx-grid cx-grid--2">
       <article class="cx-flyer">
         {% if es %}
-        <a class="cx-flyer__img" href="{{ '/assets/img/flyers/10-things-before-the-vote-es.png' | relative_url }}"><img src="{{ '/assets/img/flyers/10-things-before-the-vote-es.png' | relative_url }}" alt="Volante: 10 cosas que debe saber antes de la votación del lunes" width="1700" height="2200" loading="lazy" decoding="async"></a>
+        <a class="cx-flyer__img" href="{{ '/assets/img/flyers/10-things-before-the-vote-es.png' | relative_url }}"><img src="{{ '/assets/img/flyers/10-reasons-to-say-no-es-thumb.webp' | relative_url }}" alt="Volante: 10 razones para decir NO a este plan" width="850" height="1100" loading="lazy" decoding="async"></a>
         {% else %}
-        <a class="cx-flyer__img" href="{{ '/assets/img/flyers/10-things-before-the-vote-en.png' | relative_url }}"><img src="{{ '/assets/img/flyers/10-things-before-the-vote-en.png' | relative_url }}" alt="Flyer: 10 things to know before Monday’s vote" width="1700" height="2200" loading="lazy" decoding="async"></a>
+        <a class="cx-flyer__img" href="{{ '/assets/img/flyers/10-things-before-the-vote-en.png' | relative_url }}"><img src="{{ '/assets/img/flyers/10-reasons-to-say-no-en-thumb.webp' | relative_url }}" alt="Flyer: 10 Reasons to Say NO to This Plan" width="850" height="1100" loading="lazy" decoding="async"></a>
         {% endif %}
-        <p class="cx-flyer__links"><a href="{{ '/assets/img/flyers/10-things-before-the-vote-en.png' | relative_url }}" download hreflang="en" lang="en">English (PNG)</a> <a href="{{ '/assets/img/flyers/10-things-before-the-vote-es.png' | relative_url }}" download hreflang="es" lang="es">Español (PNG)</a></p>
+        <p class="cx-flyer__links"><a href="{{ '/assets/img/flyers/10-things-before-the-vote-en.png' | relative_url }}" download hreflang="en" lang="en">English (PNG)</a> <a href="{{ '/assets/img/flyers/10-things-before-the-vote-es.png' | relative_url }}" download hreflang="es" lang="es">Español (PNG)</a> <a href="{{ '/assets/files/10-reasons-to-say-no-en.pdf' | relative_url }}" download hreflang="en" lang="en">English (PDF)</a> <a href="{{ '/assets/files/10-reasons-to-say-no-es.pdf' | relative_url }}" download hreflang="es" lang="es">Español (PDF)</a></p>
         <details class="cx-small">
           <summary>{% if es %}Leer el texto del volante{% else %}Read the flyer text{% endif %}</summary>
           {% include ten-things-flyer-transcript.html %}
