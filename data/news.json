@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-12",
+      "source": "The Daily Northwestern",
+      "site": "The Daily Northwestern",
+      "url": "https://dailynorthwestern.com/2026/12/12/city/a-domino-effect-across-our-district-community-members-decry-school-closures-at-public-hearings/",
+      "title": "‘A domino effect across our district’: Community members decry school closures at public hearings",
+      "summary": "The Daily Northwestern reports on public hearings about the proposed closures of Dewey and Lincolnwood. Families and educators raised concerns about student transitions, special education, bilingual programs and the projected savings.",
+      "title_es": "«Un efecto dominó en todo nuestro distrito»: miembros de la comunidad denuncian los cierres de escuelas en audiencias públicas",
+      "summary_es": "The Daily Northwestern informa sobre las audiencias públicas acerca de los cierres propuestos de Dewey y Lincolnwood. Las familias y los educadores expresaron inquietudes sobre las transiciones de los estudiantes, la educación especial, los programas bilingües y los ahorros proyectados."
+    },
+    {
       "date": "2026-12-10",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
