@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-11",
+      "source": "The Evanstonian",
+      "site": "The Evanstonian",
+      "url": "https://www.evanstonian.net/news/2026/12/11/district-65-struggles-with-financial-errors-and-lack-of-family-trust/",
+      "title": "District 65 struggles with financial errors and lack of family trust",
+      "summary": "The Evanstonian reports on parents’ concerns about errors in District 65 financial projections and the effects of school closures on families’ trust. Parents describe the impact of school transitions and call for alternatives to further closures.",
+      "title_es": "El Distrito 65 enfrenta errores financieros y falta de confianza de las familias",
+      "summary_es": "The Evanstonian informa sobre las inquietudes de los padres acerca de los errores en las proyecciones financieras del Distrito 65 y los efectos de los cierres de escuelas en la confianza de las familias. Los padres describen el impacto de las transiciones escolares y piden alternativas a más cierres."
+    },
+    {
       "date": "2026-12-12",
       "source": "The Daily Northwestern",
       "site": "The Daily Northwestern",
