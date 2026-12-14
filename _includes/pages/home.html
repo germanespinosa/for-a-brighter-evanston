@@ -35,7 +35,7 @@
       <p class="cx-hero__lead">{% if es %}La crisis financiera del D65 es real. Hay que actuar ya. Pero cerrar escuelas no arreglará nuestro presupuesto.{% else %}D65's financial crisis is real. Action is urgent. But closing schools won't fix our budget.{% endif %}</p>
       <p class="cx-hero__strong">{% if es %}Hay palancas que no cierran ninguna escuela, y tenemos la oportunidad de construir un plan mejor.{% else %}There are levers that don't close a school, and we have an opportunity to build a better plan.{% endif %}</p>
       <div class="cx-btns">
-        <a class="cx-btn cx-btn--gold" href="{{ url_hearings | relative_url }}">{% if es %}La reunión de la junta del lunes{% else %}Monday's board meeting{% endif %}</a>
+        <a class="cx-btn cx-btn--gold" href="{{ url_hearings | relative_url }}">{% if es %}Reunión de la junta del 14 de diciembre de 2026{% else %}December 14, 2026 board meeting{% endif %}</a>
         <a class="cx-btn cx-btn--ghost" href="#budget">{% if es %}Las palancas que no cierran escuelas{% else %}See the levers that don't close a school{% endif %}</a>
       </div>
       <p class="cx-credit">{% if es %}Fotos: Heather Eidson.{% else %}Photos: Heather Eidson.{% endif %}</p>
@@ -49,8 +49,8 @@
 <section class="cx-section--navy" aria-labelledby="home-action-title">
   <div class="cx-alert__inner">
     <div>
-      <h2 class="cx-eyebrow cx-eyebrow--gold" id="home-action-title">{% if es %}Se espera una votación mañana{% else %}Vote expected tomorrow{% endif %}</h2>
-      <p>{% if es %}La sesión pública de la reunión de la junta está programada para el lunes 14 de diciembre a las 6 p. m. La hora exacta de la votación se desconoce.{% else %}The board meeting’s public session is scheduled for Monday, December 14 at 6 p.m. The exact vote time is unknown.{% endif %}</p>
+      <h2 class="cx-eyebrow cx-eyebrow--gold" id="home-action-title">{% if es %}Reunión de la junta del 14 de diciembre de 2026{% else %}December 14, 2026 board meeting{% endif %}</h2>
+      <p>{% if es %}El orden del día de la junta del 14 de diciembre de 2026 incluye resoluciones sobre los cierres propuestos de Lincolnwood y Dewey.{% else %}The December 14, 2026 board agenda lists resolutions concerning the proposed closures of Lincolnwood and Dewey.{% endif %}</p>
 
       <div class="cx-btns">
         <a class="cx-btn cx-btn--gold" href="https://meetings.boardbook.org/Public/Agenda/1247?meeting=781713">{% if es %}Orden del día de la junta{% else %}Board agenda{% endif %}</a>
@@ -64,7 +64,7 @@
   <div class="cx-wrap cx-split">
     <div>
       <h2 class="cx-h2 cx-h2--md" id="vote-flyer-title">{% if es %}10 razones para decir <mark class="cx-mark">NO</mark> a este plan{% else %}10 Reasons to Say <mark class="cx-mark">NO</mark> to This Plan{% endif %}</h2>
-      <p class="cx-body">{% if es %}Consulta y comparte el volante antes de la reunión de la junta.{% else %}Read and share the flyer before the board meeting.{% endif %}</p>
+      <p class="cx-body">{% if es %}Consulta y comparte el volante.{% else %}Read and share the flyer.{% endif %}</p>
       <a class="cx-btn cx-btn--gold" href="{% if es %}https://forabrighterevanston.org/es/recursos/#vote-flyer{% else %}https://forabrighterevanston.org/resources/#vote-flyer{% endif %}">{% if es %}Ver el volante{% else %}See the flyer{% endif %}</a>
     </div>
     <div>
@@ -78,7 +78,7 @@
 <aside class="hbox" aria-labelledby="hbox-es-title" lang="es">
 <img class="hbox-background" src="{{ '/assets/img/kids-overlooked/map-2643d9dda77a.jpg' | relative_url }}" alt="" aria-hidden="true">
 <div class="l">
-<div class="eyebrow gold">Nuevo · Antes del voto del 14 de dic.</div>
+<div class="eyebrow gold">Reunión de la junta del 14 de diciembre de 2026</div>
 <h2 id="hbox-es-title">El plan de D65 pasa por alto a <span class="hl">cientos de niños vulnerables.</span></h2>
 <p>La mitad de Lincolnwood y 6 de cada 10 en Dewey son vulnerables, están en el programa TWI que el plan desarraigaría, o fueron desplazados por el cierre del año pasado. Las evaluaciones no cuentan a muchos de ellos, y no se ha publicado nada para apoyarlos. <strong>Merecen estabilidad y apoyo.</strong></p>
 <div class="btns"><a class="btn gold" href="{{ '/es/articulos/los-ninos-que-este-plan-pasa-por-alto/' | relative_url }}">Quiénes son</a><a class="btn ghost" href="https://forabrighterevanston.org/es/escriba-a-la-junta-issue/">Escriba a la Junta</a></div>
@@ -89,7 +89,7 @@
 <aside class="hbox" aria-labelledby="hbox-en-title">
 <img class="hbox-background" src="{{ '/assets/img/kids-overlooked/map-2643d9dda77a.jpg' | relative_url }}" alt="" aria-hidden="true">
 <div class="l">
-<div class="eyebrow gold">New · Before the Dec. 14 vote</div>
+<div class="eyebrow gold">December 14, 2026 board meeting</div>
 <h2 id="hbox-en-title">D65&rsquo;s plan overlooks <span class="hl">hundreds of vulnerable kids.</span></h2>
 <p>Half of Lincolnwood and 6 in 10 at Dewey are vulnerable, in the TWI program the plan would uproot, or were just displaced by last year's closure. The scorecards don't count many of them, and nothing has been published to support them. <strong>They deserve stability and support.</strong></p>
 <div class="btns"><a class="btn gold" href="{{ '/articles/the-kids-this-plan-overlooks/' | relative_url }}">See who they are</a><a class="btn ghost" href="https://forabrighterevanston.org/home/write-to-the-board-issue/">Write to the Board</a></div>
@@ -470,10 +470,10 @@
     <div class="cx-grid cx-grid--2">
       <article class="cx-card cx-card--deep" id="hearing-preparation">
         <span class="cx-card__num" aria-hidden="true">1</span>
-        <h3 class="cx-card__title">{% if es %}Próxima reunión de la junta{% else %}Next board meeting{% endif %}</h3>
-        <p class="cx-card__text">{% if es %}Las audiencias sobre los cierres concluyeron. Se espera una votación sobre los cierres el lunes 14 de diciembre en la reunión regular de la junta.{% else %}The closure hearings have concluded. A closure vote is expected Monday, December 14 at the regular board meeting.{% endif %}</p>
+        <h3 class="cx-card__title">{% if es %}Reunión de la junta del 14 de diciembre de 2026{% else %}December 14, 2026 board meeting{% endif %}</h3>
+        <p class="cx-card__text">{% if es %}El orden del día de la junta del 14 de diciembre de 2026 incluye resoluciones sobre los cierres propuestos de Lincolnwood y Dewey.{% else %}The December 14, 2026 board agenda lists resolutions concerning the proposed closures of Lincolnwood and Dewey.{% endif %}</p>
         <a class="cx-card__link" href="{{ site.links.board_meetings }}">{% if es %}Detalles de la reunión de la junta{% else %}Board meeting details{% endif %}</a>
-        {% include board-meeting-calendar.html text_class="cx-card__text" link_class="cx-card__link" %}
+
       </article>
       <article class="cx-card cx-card--deep">
         <span class="cx-card__num" aria-hidden="true">2</span>

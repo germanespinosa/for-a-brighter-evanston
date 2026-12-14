@@ -7,10 +7,10 @@
 <aside class="cx-alert" aria-label="{% if page.lang == 'es' %}Aviso{% else %}Alert{% endif %}">
   <div class="cx-alert__inner">
     {%- if page.lang == 'es' %}
-    <p>La junta del D65 votó 4-3 para avanzar hacia el cierre de Dewey y Lincolnwood. Los cierres no son definitivos. Las audiencias públicas concluyeron y se espera una votación sobre los cierres el lunes 14 de diciembre.</p>
+    <p>La junta del D65 votó 4-3 para avanzar hacia el cierre de Dewey y Lincolnwood. {% if page.is_home %}Las audiencias públicas concluyeron. El orden del día de la junta del 14 de diciembre de 2026 incluye resoluciones sobre los cierres propuestos de Lincolnwood y Dewey.{% else %}Los cierres no son definitivos. Las audiencias públicas concluyeron y se espera una votación sobre los cierres el lunes 14 de diciembre.{% endif %}</p>
     <a href="{{ '/es/audiencias/' | relative_url }}">Información sobre las audiencias</a>
     {%- else %}
-    <p>The D65 board voted 4-3 to move toward closing Dewey and Lincolnwood. The closures are not final. The public hearings have concluded, and a closure vote is expected Monday, December 14.</p>
+    <p>The D65 board voted 4-3 to move toward closing Dewey and Lincolnwood. {% if page.is_home %}The public hearings have concluded. The December 14, 2026 board agenda lists resolutions concerning the proposed closures of Lincolnwood and Dewey.{% else %}The closures are not final. The public hearings have concluded, and a closure vote is expected Monday, December 14.{% endif %}</p>
     <a href="{{ '/hearings/' | relative_url }}">Hearing information</a>
     {%- endif %}
   </div>
