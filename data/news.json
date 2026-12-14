@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-14",
+      "source": "CBS Chicago",
+      "site": "CBS Chicago",
+      "url": "https://www.cbsnews.com/chicago/news/evanston-skokie-school-district-65-final-vote-closing-2-schools/",
+      "title": "Evanston-Skokie School District 65 to take final vote on closing 2 schools",
+      "summary": "CBS Chicago reports ahead of the District 65 board’s December 14 vote on the proposed closures of Dewey and Lincolnwood. District leaders cite financial pressures, while parents raise concerns about student impacts and possible legal action.",
+      "title_es": "El Distrito Escolar 65 de Evanston-Skokie realizará una votación final sobre el cierre de 2 escuelas",
+      "summary_es": "CBS Chicago informa antes de la votación del 14 de diciembre de la junta del Distrito 65 sobre los cierres propuestos de Dewey y Lincolnwood. Los líderes del distrito citan presiones financieras, mientras que las familias expresan inquietudes sobre el impacto en los estudiantes y posibles acciones legales."
+    },
+    {
       "date": "2026-12-11",
       "source": "The Evanstonian",
       "site": "The Evanstonian",
