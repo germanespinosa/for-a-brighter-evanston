@@ -1185,7 +1185,7 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
                       vulnerable_file=None, vulnerable_digest=None, require_vulnerable=False,
                       fullwidth_file=None, fullwidth_digest=None, require_fullwidth=False,
                       dec14_file=None, dec14_digest=None, require_dec14=False, historical_dec14=False,
-                      historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False):
+                      historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     # Evaluate the previous authorization against its immutable Git objects;
     # the new stage independently checks every current working byte.
     if historical_thumbnail and not historical_urgent:
@@ -1900,8 +1900,8 @@ def load_kids_preview(filename, digest, numbers_file, numbers_digest, old_file, 
             remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             raise ValueError('cannot verify current remote refs') from error
-        expected_hosted = THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
-        expected_live = URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE if historical_dec14 else DEC14_LIVE
+        expected_hosted = POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else eval_head if historical_dec14 else DEC14_HOSTED
+        expected_live = POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE if historical_dec14 else DEC14_LIVE
         if set(remote) != {expected_live + '\trefs/heads/main', expected_hosted + '\trefs/heads/sandbox/home-hearings-resources'}:
             raise ValueError('current remote main or hosted sandbox changed')
     all_changes = entries(LETTER_DATES_BASE, eval_head)
@@ -2361,7 +2361,7 @@ def enrollment_hero_deletions_match(before, after):
             and before.replace(banner, b'', 1).replace(hero + image, hero, 1) == after)
 
 
-def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False):
+def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historical_hero=False, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and not historical_urgent:
         raise ValueError('thumbnail history requires the independently verified urgent-home history')
     if historical_urgent and not historical_numbers:
@@ -2394,11 +2394,11 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
             raise ValueError('Enrollment Dec11 sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment Dec11 current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED if historical_hero else ENROLLMENT_DEC11_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment Dec11 current remote refs changed')
     if (git('rev-parse', ENROLLMENT_DEC11_CONTENT + '^{tree}').strip() != ENROLLMENT_DEC11_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_DEC11_CONTENT).split() != [ENROLLMENT_DEC11_CONTENT, ENROLLMENT_DEC11_HOSTED]
@@ -2453,7 +2453,7 @@ def load_enrollment_dec11_preview(filename, digest, base, sandbox_url, historica
     return True
 
 
-def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False):
+def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical_visual=False, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and not historical_urgent:
         raise ValueError('thumbnail history requires the independently verified urgent-home history')
     if historical_urgent and not historical_numbers:
@@ -2484,11 +2484,11 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical
             raise ValueError('Enrollment hero sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Enrollment hero current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED if historical_visual else ENROLLMENT_HERO_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Enrollment hero current remote refs changed')
     if (git('rev-parse', ENROLLMENT_HERO_CONTENT + '^{tree}').strip() != ENROLLMENT_HERO_TREE
             or git('rev-list', '--parents', '-n', '1', ENROLLMENT_HERO_CONTENT).split() != [ENROLLMENT_HERO_CONTENT, ENROLLMENT_HERO_HOSTED]
@@ -2540,7 +2540,7 @@ def load_enrollment_hero_preview(filename, digest, base, sandbox_url, historical
     return True
 
 
-def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False):
+def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=False, historical_numbers=False, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and not historical_urgent:
         raise ValueError('thumbnail history requires the independently verified urgent-home history')
     if historical_urgent and not historical_numbers:
@@ -2569,11 +2569,11 @@ def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=Fa
             raise ValueError('visual sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('visual current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE if historical_icons else ENROLLMENT_DEC11_BASE) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED if historical_icons else VISUAL_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('visual current remote refs changed')
     if (git('rev-parse', VISUAL_CONTENT + '^{tree}').strip() != VISUAL_TREE
             or git('rev-list', '--parents', '-n', '1', VISUAL_CONTENT).split() != [VISUAL_CONTENT, VISUAL_HOSTED]
@@ -2629,7 +2629,7 @@ def load_visual_preview(filename, digest, base, sandbox_url, historical_icons=Fa
     return True
 
 
-def load_icons1967_preview(filename, digest, base, sandbox_url, historical_numbers=False, historical_urgent=False, historical_thumbnail=False):
+def load_icons1967_preview(filename, digest, base, sandbox_url, historical_numbers=False, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and not historical_urgent:
         raise ValueError('thumbnail history requires the independently verified urgent-home history')
     if historical_urgent and not historical_numbers:
@@ -2656,11 +2656,11 @@ def load_icons1967_preview(filename, digest, base, sandbox_url, historical_numbe
             raise ValueError('icons1967 sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('icons1967 current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE) + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE if historical_numbers else ICONS1967_LIVE) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED if historical_numbers else ICONS1967_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('icons1967 current remote refs changed')
     if (git('rev-parse', ICONS1967_CONTENT + '^{tree}').strip() != ICONS1967_TREE
             or git('rev-list', '--parents', '-n', '1', ICONS1967_CONTENT).split() != [ICONS1967_CONTENT, ICONS1967_HOSTED]
@@ -2722,7 +2722,7 @@ def load_icons1967_preview(filename, digest, base, sandbox_url, historical_numbe
     return True
 
 
-def load_numbers_moved_preview(filename, digest, base, sandbox_url, historical_urgent=False, historical_thumbnail=False):
+def load_numbers_moved_preview(filename, digest, base, sandbox_url, historical_urgent=False, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and not historical_urgent:
         raise ValueError('thumbnail history requires the independently verified urgent-home history')
     if historical_urgent and digest != URGENT_HOME_PREVIOUS_DIGEST:
@@ -2747,11 +2747,11 @@ def load_numbers_moved_preview(filename, digest, base, sandbox_url, historical_u
             raise ValueError('Numbers Moved sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE)
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('Numbers Moved current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {(URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE) + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN if historical_urgent else NUMBERS_MOVED_LIVE) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED if historical_urgent else NUMBERS_MOVED_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('Numbers Moved current remote refs changed')
     if (git('rev-parse', NUMBERS_MOVED_CONTENT + '^{tree}').strip() != NUMBERS_MOVED_TREE
             or git('rev-list', '--parents', '-n', '1', NUMBERS_MOVED_CONTENT).split() != [NUMBERS_MOVED_CONTENT, NUMBERS_MOVED_HOSTED]
@@ -2828,7 +2828,7 @@ def load_numbers_moved_preview(filename, digest, base, sandbox_url, historical_u
     return True
 
 
-def load_urgent_home_preview(filename, digest, base, sandbox_url, historical_thumbnail=False):
+def load_urgent_home_preview(filename, digest, base, sandbox_url, historical_thumbnail=False, historical_postvote=False):
     if historical_thumbnail and digest != THUMBNAIL_PREVIOUS_DIGEST:
         raise ValueError('historical urgent-home record pin mismatch')
     record = numbers_record(filename, digest)
@@ -2851,11 +2851,11 @@ def load_urgent_home_preview(filename, digest, base, sandbox_url, historical_thu
             raise ValueError('urgent-home sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != URGENT_HOME_MAIN
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('urgent-home current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {URGENT_HOME_MAIN + '\trefs/heads/main', (THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED if historical_thumbnail else URGENT_HOME_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('urgent-home current remote refs changed')
     if (git('rev-parse', URGENT_HOME_CONTENT + '^{tree}').strip() != URGENT_HOME_TREE
             or git('rev-list', '--parents', '-n', '1', URGENT_HOME_CONTENT).split() != [URGENT_HOME_CONTENT, URGENT_HOME_HOSTED]
@@ -2914,20 +2914,164 @@ def load_urgent_home_preview(filename, digest, base, sandbox_url, historical_thu
     return True
 
 
-def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
+POSTVOTE_MAIN = '0ce0a52d7d5e2c015a6a56fb3a22da0ca30ab53c'
+POSTVOTE_HOSTED = 'bd464c85b8e879e8f14ea11d1868acd60b337ad4'
+POSTVOTE_CONTENT = '4318580f02d414e00cd54dece131571d722469ff'
+POSTVOTE_TREE = '18ac03d3a28efdc967a5cc189afd2bb4ea76302a'
+POSTVOTE_TEST = 'scripts/tests/test_postvote_preview.py'
+POSTVOTE_SOURCE = 'd7ce43f526dcc0b086861e22aeb6f00b930d881338537ea14fb27ac33419c9f4'
+POSTVOTE_CONTENT_HASHES = {
+    '_includes/alert-bar.html': 'cbb8ba2b11385a96fe2bbad553e7f2d12df4e1e9c9e5f65f21eec3cee014b43e',
+    '_includes/header.html': '968769882b9b8f10765159db383db5a32a2f407cb2946aa5d29379727f39f31b',
+    '_includes/home-598.html': 'c2aa98fb8213d3b5136e1814cae9f38fa9126adcb792dbe8014b01ae750f7ec3',
+    '_includes/pages/home.html': '879563509f685fad1fd65a965634b91187e515da4b96af43963d0dbf779c5842',
+    'index.html': 'b518b0461bcd94aa41604c1a41904ded789051cb86cd479aa9daa51f5a2e3e47',
+    'es/index.html': '820465a3cf8b79610f8fe848f60ef158dd2554e11089e404e5a4d92b2e979928',
+}
+POSTVOTE_PREVIOUS = (
+    '465f5f2fb04db55aa504dabac18f5a76512130c155c1ab876422baa8e1525cc9',
+    '627a0b1e728a709d271a3c0585689e95c0b4e5af349493cdb538cc447e1a5664',
+    'be8d9852e6538ce6e393b2f5bdbd093705f24d6aeabb15655242f6e1a59b73f4',
+    'c5202d382f998836c2d00cfe8e0c36d306b9d2de15df3cef3662ad49f3c5bcfb',
+    '9f0b37464686f19130edbf763f0719fce2481ce34e82bf408e8d5f0ec137f8f3',
+    '35d08e1b2083d1439df62dc9a89bda448227cbdc64e9446045d4d657535071a0',
+    '9a19d20ce68cf20e27e0454ada918061f414fffc288ad70bf81ecb0593a0721a',
+    '9c8da8a6ade9fc4023eed7580ab050a67caeae0d766dfa0cbea16ffe08caf1cc',
+    '16f3d2b61a9d5e40dfb0a5b97ec77f80556885fb867c1ae30b60964c0551f915',
+    'b80cbf9d9d072723f83752cddb9b304eb25d3ed5fa1e98f36a7ad8604cf5ec92',
+    '4db2d10928e0e6aee51fd23fd7d2f4686c8f1294a03f1409c74327ea8e1e9ed3',
+    'd20929aecc735864ce62ed684fb5aee183b4c7da21db08a760e6619d412289bf',
+    '902c3c5240445a650ef399be68ad9d832e1994cc165a164a1ced3bc47910f7ef',
+    '8c8400b5ab870c63e1e1de0c1b6e86423a9388e0e31602bd97f0c87d34a3bb7d',
+    'ea8d0f55f650420f9e1aa4ad0f088963a447364578ce91eb88a455a8ceb7aa2e',
+    '7620132bf0387fb25051e5d83072f4b9be0003a74f647ea4381595c09a3f3124',
+    '70fc9586b1a9c2cc04f88007fd8d665dcadfffd75e8851638d832193b67bb0a0',
+    'b6699fd50500c321a834ce254cac56c29f10d3894489e65c37de254d5206d78a',
+    '4a1c5dd63139ba40ca13485a1ddeb7f5a1c7efb02a20363ac8aab8590a4ba9d8',
+    '5b0158f6a082e57d2ced103b9a294c2eb628b80508fbad10e0a7e20bc7407636',
+    '8ca69da0ff4d95c8c0256d844f66e4d74ae00f328aad8993f95d8acb61d08948',
+    '9b6688680d3c8018ea4d7ef5c7cbf3777572365b0ebd50cfb94203065fb42448',
+    '51c349509598a7d27c6a13521e4d15905b9a3f5513842e947f2cd18e3183421f',
+    'c71c4e30192e5fd0b14e9b973a7f04723128a71c293b50e22bab86d00b974310',
+)
+
+
+def load_postvote_preview(filename, digest, base, sandbox_url, prior_records=None):
+    """Validate the exact new candidate before enabling historical evaluation."""
+    record = numbers_record(filename, digest)
+    keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit',
+            'hosted_commit', 'candidate_commit', 'candidate_tree', 'head_commit',
+            'previous_record_sha256', 'previous_records', 'files'}
+    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
+            or record['purpose'] != 'postvote-home-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
+            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['base_commit'] != POSTVOTE_MAIN or record['hosted_commit'] != POSTVOTE_HOSTED
+            or record['candidate_commit'] != POSTVOTE_CONTENT or record['candidate_tree'] != POSTVOTE_TREE
+            or record['head_commit'] != head or record['previous_record_sha256'] != POSTVOTE_PREVIOUS[-1]
+            or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != POSTVOTE_SOURCE):
+        raise ValueError('post-vote identity, source, checkout, candidate or base mismatch')
+    if sandbox_url:
+        url = urlsplit(sandbox_url)
+        if url.scheme != 'https' or url.netloc != 'forabrighterevanston.org' or url.path.rstrip('/') != '/sandbox/home-hearings-resources' or url.query or url.fragment:
+            raise ValueError('post-vote sandbox URL mismatch')
+    if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != POSTVOTE_MAIN
+            or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
+        raise ValueError('post-vote current origin or base mismatch')
+    remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
+    if set(remote) != {POSTVOTE_MAIN + '\trefs/heads/main', POSTVOTE_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+        raise ValueError('post-vote current remote refs changed')
+    if (git('rev-parse', POSTVOTE_CONTENT + '^{tree}').strip() != POSTVOTE_TREE
+            or git('rev-list', '--parents', '-n', '1', POSTVOTE_CONTENT).split() != [POSTVOTE_CONTENT, POSTVOTE_HOSTED]
+            or git('rev-list', '--parents', '-n', '1', head).split() != [head, POSTVOTE_CONTENT]):
+        raise ValueError('post-vote exact sole-parent ancestry or tree mismatch')
+    def changes(start, end):
+        parts = git('diff', '--no-renames', '--name-status', '-z', start, end).split('\0')
+        return list(zip(parts[0::2], parts[1::2]))
+    content = {('M', name) for name in POSTVOTE_CONTENT_HASHES}
+    maintenance = {('M', LETTER_DATES_CHECKER), ('A', POSTVOTE_TEST)}
+    if (set(changes(POSTVOTE_HOSTED, POSTVOTE_CONTENT)) != content or len(changes(POSTVOTE_HOSTED, POSTVOTE_CONTENT)) != len(content)
+            or set(changes(POSTVOTE_CONTENT, head)) != maintenance or len(changes(POSTVOTE_CONTENT, head)) != len(maintenance)):
+        raise ValueError('post-vote exact content or maintenance inventory mismatch')
+    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+            or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+            or any(not entry.startswith('H ') for entry in git('ls-files', '-v', '-z').split('\0') if entry)):
+        raise ValueError('post-vote requires clean checkout without ignored files or hidden index flags')
+    approved = nov16_inventory(record, set(POSTVOTE_CONTENT_HASHES) | {LETTER_DATES_CHECKER, POSTVOTE_TEST})
+    if any(approved[name] != value for name, value in POSTVOTE_CONTENT_HASHES.items()):
+        raise ValueError('post-vote reviewed content digest mismatch')
+    tracked = []
+    for entry in git('ls-tree', '-r', '-z', head).split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        target = ROOT / name
+        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111):
+            raise ValueError(f'{name}: tracked files must be regular non-executable files without symlinks')
+        tracked.append((metadata.split()[2], name))
+    index = {}
+    for entry in git('ls-files', '--stage', '-z').split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        parts = metadata.split()
+        if len(parts) != 3 or parts[0] != '100644' or parts[2] != '0' or name in index:
+            raise ValueError(f'{name}: invalid index mode or stage')
+        index[name] = parts[1]
+    if index != {name: oid for oid, name in tracked}:
+        raise ValueError('post-vote index differs from committed tree')
+    result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
+    contents = BytesIO(result.stdout)
+    for oid, name in tracked:
+        header = contents.readline().split()
+        if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
+            raise ValueError(f'{name}: cannot read committed blob')
+        data = contents.read(int(header[2]))
+        if contents.read(1) != b'\n' or (ROOT / name).read_bytes() != data:
+            raise ValueError(f'{name}: tracked working bytes differ from committed blob')
+        if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
+            raise ValueError(f'{name}: post-vote record inventory digest mismatch')
+    if not isinstance(prior_records, list) or len(prior_records) != len(POSTVOTE_PREVIOUS):
+        raise ValueError('all 24 original history records are required')
+    if record['previous_records'] != [{'path': p, 'sha256': h} for p, h in prior_records]:
+        raise ValueError('post-vote prior record paths or digests mismatch')
+    for (path, expected), pinned in zip(prior_records, POSTVOTE_PREVIOUS):
+        if expected != pinned:
+            raise ValueError('post-vote original record digest pin mismatch')
+        historical = numbers_record(path, expected)
+        revision = historical['head_commit']
+        files = historical['files']
+        if not isinstance(files, list):
+            raise ValueError('historical record inventory must be a list')
+        for item in files:
+            name = item['path']
+            if not git('ls-tree', revision, '--', name).startswith('100644 blob '):
+                raise ValueError(f'{name}: historical file mode mismatch')
+            data = subprocess.run(['git', '-C', str(ROOT), 'show', f'{revision}:{name}'], check=True, capture_output=True).stdout
+            if hashlib.sha256(data).hexdigest() != item['sha256']:
+                raise ValueError(f'{name}: historical blob digest mismatch')
+    return True
+
+
+def load_home_thumbnail_preview(filename, digest, base, sandbox_url, historical_postvote=False):
+    if historical_postvote and digest != POSTVOTE_PREVIOUS[-1]:
+        raise ValueError('historical thumbnail record pin mismatch')
     record = numbers_record(filename, digest)
     keys = {'version', 'purpose', 'sandbox_id', 'source', 'checkout', 'base_commit', 'hosted_commit',
             'candidate_commit', 'candidate_tree', 'head_commit', 'previous_record_sha256', 'files'}
-    head = git('rev-parse', '--verify', 'HEAD^{commit}').strip()
+    head = POSTVOTE_HOSTED if historical_postvote else git('rev-parse', '--verify', 'HEAD^{commit}').strip()
     if (not isinstance(record, dict) or set(record) != keys or type(record['version']) is not int or record['version'] != 1
             or record['purpose'] != 'home-thumbnail-preview' or record['sandbox_id'] != SITE_UPDATE_SANDBOX
             or not isinstance(record['source'], dict)
             or hashlib.sha256(json.dumps(record['source'], sort_keys=True, separators=(',', ':')).encode()).hexdigest() != THUMBNAIL_SOURCE
-            or record['checkout'] != str(ROOT.resolve()) or base != 'origin/main'
+            or record['checkout'] != ('/home/german/fabian-workspaces/urgent-home-preview-local' if historical_postvote else str(ROOT.resolve())) or base != 'origin/main'
             or record['base_commit'] != URGENT_HOME_MAIN or record['hosted_commit'] != THUMBNAIL_HOSTED
             or record['candidate_commit'] != THUMBNAIL_CONTENT or record['candidate_tree'] != THUMBNAIL_TREE
             or record['head_commit'] != head or record['previous_record_sha256'] != THUMBNAIL_PREVIOUS_DIGEST
-            or git('branch', '--show-current').strip() != 'preview/urgent-home-preview-local'):
+            or (not historical_postvote and git('branch', '--show-current').strip() != 'preview/urgent-home-preview-local')):
         raise ValueError('thumbnail preview record identity, source, checkout or base mismatch')
     screenshot = record['source']['screenshot']
     evidence = Path(screenshot['local_path']).absolute()
@@ -2946,11 +3090,11 @@ def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
             raise ValueError('thumbnail preview sandbox URL mismatch')
     if (git('remote', 'get-url', '--all', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
             or git('remote', 'get-url', '--all', '--push', 'origin').splitlines() != ['git@github.com:germanespinosa/for-a-brighter-evanston.git']
-            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != URGENT_HOME_MAIN
+            or git('rev-parse', '--verify', 'origin/main^{commit}').strip() != (POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN)
             or git('merge-base', 'origin/main', 'HEAD').strip() != LETTER_DATES_BASE):
         raise ValueError('thumbnail preview current origin or base mismatch')
     remote = subprocess.run(['git', '-C', str(ROOT), 'ls-remote', '--heads', 'origin', 'refs/heads/main', 'refs/heads/sandbox/home-hearings-resources'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()
-    if set(remote) != {URGENT_HOME_MAIN + '\trefs/heads/main', THUMBNAIL_HOSTED + '\trefs/heads/sandbox/home-hearings-resources'}:
+    if set(remote) != {(POSTVOTE_MAIN if historical_postvote else URGENT_HOME_MAIN) + '\trefs/heads/main', (POSTVOTE_HOSTED if historical_postvote else THUMBNAIL_HOSTED) + '\trefs/heads/sandbox/home-hearings-resources'}:
         raise ValueError('thumbnail preview current remote refs changed')
     if (git('rev-parse', THUMBNAIL_CONTENT + '^{tree}').strip() != THUMBNAIL_TREE
             or git('rev-list', '--parents', '-n', '1', THUMBNAIL_CONTENT).split() != [THUMBNAIL_CONTENT, THUMBNAIL_HOSTED]
@@ -2966,7 +3110,7 @@ def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
             or set(changes(THUMBNAIL_HOSTED, head)) != content | child or len(changes(THUMBNAIL_HOSTED, head)) != 5):
         raise ValueError('thumbnail preview exact five-path inventory mismatch')
     changes(URGENT_HOME_MAIN, head)
-    if (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
+    if not historical_postvote and (git('status', '--porcelain=v1', '-z', '--untracked-files=all')
             or git('ls-files', '--others', '--ignored', '--exclude-standard', '-z')
             or any(not item.startswith('H ') for item in git('ls-files', '-v', '-z').split('\0') if item)):
         raise ValueError('thumbnail preview requires clean checkout without ignored files or hidden index flags')
@@ -2977,8 +3121,8 @@ def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
             continue
         metadata, name = entry.split('\t', 1)
         target = ROOT / name
-        if (not metadata.startswith('100644 blob ') or any(p.is_symlink() for p in (target, *target.parents))
-                or not target.is_file() or target.stat().st_mode & 0o111):
+        if (not metadata.startswith('100644 blob ') or (not historical_postvote and (any(p.is_symlink() for p in (target, *target.parents))
+                or not target.is_file() or target.stat().st_mode & 0o111))):
             raise ValueError(f'{name}: tracked files must be regular non-executable files without symlinks')
         tracked.append((metadata.split()[2], name))
     result = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '--batch'], input=''.join(oid + '\n' for oid, _ in tracked).encode('ascii'), capture_output=True, check=True)
@@ -2988,7 +3132,7 @@ def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
         if len(header) != 3 or header[0] != oid.encode('ascii') or header[1] != b'blob' or not header[2].isdigit():
             raise ValueError(f'{name}: cannot read committed blob')
         data = contents.read(int(header[2]))
-        if contents.read(1) != b'\n' or (ROOT / name).read_bytes() != data:
+        if contents.read(1) != b'\n' or (not historical_postvote and (ROOT / name).read_bytes() != data):
             raise ValueError(f'{name}: tracked working bytes differ from committed blob')
         if name in approved and hashlib.sha256(data).hexdigest() != approved[name]:
             raise ValueError(f'{name}: record inventory digest mismatch')
@@ -3003,7 +3147,7 @@ def load_home_thumbnail_preview(filename, digest, base, sandbox_url):
         pdf = subprocess.run(['git', '-C', str(ROOT), 'show', f'{URGENT_HOME_MAIN}:{name}'], check=True, capture_output=True).stdout
         if not pdf.startswith(b'%PDF-') or hashlib.sha256(pdf).hexdigest() != expected:
             raise ValueError(f'{name}: current live PDF source digest mismatch')
-    home = (ROOT / URGENT_HOME_PATH).read_bytes()
+    home = subprocess.run(['git', '-C', str(ROOT), 'show', f'{head}:{URGENT_HOME_PATH}'], check=True, capture_output=True).stdout if historical_postvote else (ROOT / URGENT_HOME_PATH).read_bytes()
     for marker, expected_count in (('The district’s projections have changed. Before a closure vote, compare the current scenarios—including keeping both schools open.', 2),
             ('Las proyecciones del Distrito han cambiado. Antes de votar sobre los cierres, comparemos los escenarios actuales, incluido mantener abiertas ambas escuelas.', 2),
             ('width="180" height="233" loading="lazy" decoding="async"', 1),
@@ -3944,6 +4088,8 @@ def main():
     ap.add_argument("--urgent-home-preview-review-sha256", help="independently reviewed SHA-256 of urgent-home record")
     ap.add_argument("--home-thumbnail-preview-approval-file", help="private exact thumbnail preview record")
     ap.add_argument("--home-thumbnail-preview-review-sha256", help="independently reviewed SHA-256 of thumbnail preview record")
+    ap.add_argument("--postvote-preview-approval-file", help="private exact post-vote preview record")
+    ap.add_argument("--postvote-preview-review-sha256", help="independently reviewed SHA-256 of post-vote preview record")
     ap.add_argument("--homepage-hero-approval-file", help="private reviewed homepage hero asset approval JSON")
     ap.add_argument("--homepage-hero-maintenance-approval-file", help="private reviewed homepage hero safety-maintenance approval JSON")
     ap.add_argument("--homepage-hero-maintenance-review-sha256", help="independently reviewed SHA-256 of the exact maintenance record bytes")
@@ -3988,10 +4134,23 @@ def main():
     vulnerable_preview = False
     fullwidth_preview = False
     dec14_preview = False
+    postvote_preview = False
+    if args.postvote_preview_approval_file or args.postvote_preview_review_sha256:
+        prefixes = ('letter_dates', 'numbers', 'kids', 'kids_headline', 'numbers_zip', 'numbers_revision',
+                    'kids_graphic', 'enrollment', 'numbers_new_revision', 'numbers_home', 'kids_home_removal',
+                    'mobile', 'kids_refresh', 'kids_dec10', 'kids_vulnerable', 'home_fullwidth', 'dec14_vote',
+                    'enrollment_dec11', 'enrollment_hero', 'visual', 'icons1967', 'numbers_moved', 'urgent_home', 'home_thumbnail')
+        prior = [(getattr(args, prefix + '_preview_approval_file'), getattr(args, prefix + '_preview_review_sha256')) for prefix in prefixes]
+        try:
+            postvote_preview = load_postvote_preview(args.postvote_preview_approval_file, args.postvote_preview_review_sha256, args.base, args.url, prior)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            blocking.append(f'Invalid post-vote preview approval: {error}')
+    elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', POSTVOTE_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
+        blocking.append('Post-vote homepage preview requires its separate exact preview record.')
     thumbnail_preview = False
     if args.home_thumbnail_preview_approval_file or args.home_thumbnail_preview_review_sha256:
         try:
-            thumbnail_preview = load_home_thumbnail_preview(args.home_thumbnail_preview_approval_file, args.home_thumbnail_preview_review_sha256, args.base, args.url)
+            thumbnail_preview = load_home_thumbnail_preview(args.home_thumbnail_preview_approval_file, args.home_thumbnail_preview_review_sha256, args.base, args.url, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid homepage thumbnail preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', THUMBNAIL_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -3999,7 +4158,7 @@ def main():
     urgent_home_preview = False
     if args.urgent_home_preview_approval_file or args.urgent_home_preview_review_sha256:
         try:
-            urgent_home_preview = load_urgent_home_preview(args.urgent_home_preview_approval_file, args.urgent_home_preview_review_sha256, args.base, args.url, historical_thumbnail=thumbnail_preview)
+            urgent_home_preview = load_urgent_home_preview(args.urgent_home_preview_approval_file, args.urgent_home_preview_review_sha256, args.base, args.url, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid urgent-home preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', URGENT_HOME_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4007,7 +4166,7 @@ def main():
     numbers_moved_preview = False
     if args.numbers_moved_preview_approval_file or args.numbers_moved_preview_review_sha256:
         try:
-            numbers_moved_preview = load_numbers_moved_preview(args.numbers_moved_preview_approval_file, args.numbers_moved_preview_review_sha256, args.base, args.url, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+            numbers_moved_preview = load_numbers_moved_preview(args.numbers_moved_preview_approval_file, args.numbers_moved_preview_review_sha256, args.base, args.url, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Numbers Moved preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', NUMBERS_MOVED_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4015,7 +4174,7 @@ def main():
     icons1967_preview = False
     if args.icons1967_preview_approval_file or args.icons1967_preview_review_sha256:
         try:
-            icons1967_preview = load_icons1967_preview(args.icons1967_preview_approval_file, args.icons1967_preview_review_sha256, args.base, args.url, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+            icons1967_preview = load_icons1967_preview(args.icons1967_preview_approval_file, args.icons1967_preview_review_sha256, args.base, args.url, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid icons1967 preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ICONS1967_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4023,7 +4182,7 @@ def main():
     visual_preview = False
     if args.visual_preview_approval_file or args.visual_preview_review_sha256:
         try:
-            visual_preview = load_visual_preview(args.visual_preview_approval_file, args.visual_preview_review_sha256, args.base, args.url, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+            visual_preview = load_visual_preview(args.visual_preview_approval_file, args.visual_preview_review_sha256, args.base, args.url, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid visual preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', VISUAL_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4032,7 +4191,7 @@ def main():
     if args.enrollment_hero_preview_approval_file or args.enrollment_hero_preview_review_sha256:
         try:
             enrollment_hero_preview = load_enrollment_hero_preview(args.enrollment_hero_preview_approval_file,
-                args.enrollment_hero_preview_review_sha256, args.base, args.url, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+                args.enrollment_hero_preview_review_sha256, args.base, args.url, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment hero preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_HERO_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4042,7 +4201,7 @@ def main():
         try:
             enrollment_dec11_preview = load_enrollment_dec11_preview(
                 args.enrollment_dec11_preview_approval_file, args.enrollment_dec11_preview_review_sha256,
-                args.base, args.url, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+                args.base, args.url, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             blocking.append(f'Invalid Enrollment Dec11 preview approval: {error}')
     elif subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', ENROLLMENT_DEC11_CONTENT, 'HEAD'], capture_output=True).returncode == 0:
@@ -4080,7 +4239,7 @@ def main():
                 fullwidth_candidate or bool(args.home_fullwidth_preview_approval_file or args.home_fullwidth_preview_review_sha256),
                 args.dec14_vote_preview_approval_file, args.dec14_vote_preview_review_sha256,
                 bool(args.dec14_vote_preview_approval_file or args.dec14_vote_preview_review_sha256),
-                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview)
+                historical_dec14=enrollment_dec11_preview, historical_hero=enrollment_hero_preview, historical_visual=visual_preview, historical_icons=icons1967_preview, historical_numbers=numbers_moved_preview, historical_urgent=urgent_home_preview, historical_thumbnail=thumbnail_preview, historical_postvote=postvote_preview)
             kids = numbers = True
             zip_preview = zip_candidate or bool(args.numbers_zip_preview_approval_file or args.numbers_zip_preview_review_sha256)
             revision_preview = revision_candidate or bool(args.numbers_revision_preview_approval_file or args.numbers_revision_preview_review_sha256)
@@ -4119,9 +4278,12 @@ def main():
     numbers_moved_ready = bool(numbers_moved_preview and icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates)
     urgent_home_ready = bool(urgent_home_preview and numbers_moved_ready)
     thumbnail_ready = bool(thumbnail_preview and urgent_home_ready)
-    if thumbnail_ready:
+    postvote_ready = bool(postvote_preview and thumbnail_ready)
+    if postvote_ready:
+        notes.append('POST-VOTE HOME PREVIEW ONLY: historical records retain original bindings; shared alert changes all affected routes. No live release is authorized.')
+    if thumbnail_ready and not postvote_ready:
         notes.append('SMALL FLYER THUMBNAIL PREVIEW ONLY: two PDF-rendered images and homepage are scoped; historical records retain their original commits. Verify both localized images and homepage after deployment.')
-    if urgent_home_ready:
+    if urgent_home_ready and not postvote_ready:
         notes.append('URGENT HOME PREVIEW ONLY: all historical drafts remain byte-identical except the approved homepage template; flyer buttons link to live resources. News is overlaid from current main at build time.')
         warnings.append('The today/tomorrow language and 5 p.m. hearing deadline do not expire automatically; verify freshness before presenting and arrange an authorized transition.')
     if numbers_moved_ready:
@@ -4306,6 +4468,9 @@ def main():
         ext = Path(path).suffix.lower()
         verb = {"A": "added", "M": "changed", "D": "deleted"}.get(status, "changed")
 
+        if postvote_ready and status == 'A' and path == POSTVOTE_TEST:
+            changes.append(f"Scoped post-vote preview tests {verb}: {path}")
+            continue
         if thumbnail_ready and status == 'A' and path == THUMBNAIL_TEST:
             changes.append(f"Scoped thumbnail preview tests {verb}: {path}")
             continue
@@ -4705,7 +4870,7 @@ def main():
         if letter_dates:
             script_url = urljoin(base_url, LETTER_DATES_SCRIPT)
             if dec14_preview:
-                hosted_revision = THUMBNAIL_HOSTED if thumbnail_ready else URGENT_HOME_HOSTED if urgent_home_ready else NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED if icons1967_preview else VISUAL_HOSTED if visual_preview else ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
+                hosted_revision = POSTVOTE_HOSTED if postvote_ready else THUMBNAIL_HOSTED if thumbnail_ready else URGENT_HOME_HOSTED if urgent_home_ready else NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED if icons1967_preview else VISUAL_HOSTED if visual_preview else ENROLLMENT_HERO_HOSTED if enrollment_hero_preview else ENROLLMENT_DEC11_HOSTED if enrollment_dec11_preview else DEC14_HOSTED
                 expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{hosted_revision}:{LETTER_DATES_SCRIPT}'], check=True, capture_output=True).stdout
                 notes.append('Deployed letter check is against the currently hosted sandbox only; after deployment separately verify the candidate query URL and bytes.')
             else:
@@ -4714,7 +4879,7 @@ def main():
             if problem:
                 blocking.append(problem)
         if icons1967_preview and visual_preview and enrollment_hero_preview and enrollment_dec11_preview and letter_dates:
-            script_revision = THUMBNAIL_HOSTED if thumbnail_ready else URGENT_HOME_HOSTED if urgent_home_ready else NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED
+            script_revision = POSTVOTE_HOSTED if postvote_ready else THUMBNAIL_HOSTED if thumbnail_ready else URGENT_HOME_HOSTED if urgent_home_ready else NUMBERS_MOVED_HOSTED if numbers_moved_ready else ICONS1967_HOSTED
             expected_script = subprocess.run(['git', '-C', str(ROOT), 'show', f'{script_revision}:{ENROLLMENT_SCRIPT}'], check=True, capture_output=True).stdout
             problem = served_icons1967_problem(urljoin(base_url, ENROLLMENT_SCRIPT), expected_script)
             if problem:
