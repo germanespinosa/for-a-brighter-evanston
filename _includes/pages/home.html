@@ -36,6 +36,8 @@
   <div class="cx-wrap cx-hero__inner">
     <div class="cx-hero__copy">
       <p class="cx-eyebrow cx-eyebrow--gold">{% if es %}Cierres de escuelas del Distrito 65{% else %}District 65 school closures{% endif %}</p>
+      <h1 class="cx-h2" id="hero-title">{% if es %}<mark class="cx-mark">La lucha aún no termina.</mark>{% else %}<mark class="cx-mark">The fight isn’t over yet.</mark>{% endif %}</h1>
+      <p class="cx-hero__lead">{% if es %}El 14 de diciembre, la junta del Distrito 65 votó a favor de cerrar Dewey y Lincolnwood.{% else %}On December 14, the District 65 board voted to close Dewey and Lincolnwood.{% endif %}</p>
       <div class="cx-btns cx-btns--flush">
         <button class="cx-btn cx-btn--gold" type="button" data-dialog-open="updates-dialog" aria-haspopup="dialog"{% if site.sandbox_id == 'homepage-flyers' or site.sandbox_id == 'home-hearings-resources' %} aria-describedby="home-updates-preview-notice"{% endif %}>{% if es %}Recibir novedades por correo{% else %}Get email updates{% endif %}</button>
       </div>
@@ -44,8 +46,6 @@
       {% else %}
       <noscript><p class="cx-hero__lead"><small><a class="cx-link" href="#updates-noscript-title">{% if es %}Sin JavaScript: ir al formulario de novedades{% else %}Without JavaScript: go to the updates form{% endif %}</a></small></p></noscript>
       {% endif %}
-      <h1 class="cx-h2" id="hero-title">{% if es %}<mark class="cx-mark">La lucha aún no termina.</mark>{% else %}<mark class="cx-mark">The fight isn’t over yet.</mark>{% endif %}</h1>
-      <p class="cx-hero__lead">{% if es %}El 14 de diciembre, la junta del Distrito 65 votó a favor de cerrar Dewey y Lincolnwood.{% else %}On December 14, the District 65 board voted to close Dewey and Lincolnwood.{% endif %}</p>
       <p class="cx-credit"><span class="cx-eyebrow--gold">{% if es %}Fotos: Heather Eidson.{% else %}Photos: Heather Eidson.{% endif %}</span></p>
     </div>
     <div class="cx-hero__card" id="pledge">
