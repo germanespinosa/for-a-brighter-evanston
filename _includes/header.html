@@ -45,9 +45,9 @@
         <li><a href="{{ url_hearings | relative_url }}"{% if cur == 'hearings' %} aria-current="page"{% endif %}>{{ nav_hearings }}</a></li>
         <li><a href="{{ url_resources | relative_url }}"{% if cur == 'resources' %} aria-current="page"{% endif %}>{{ nav_resources }}</a></li>
         <li><a href="{{ t.urls.news | relative_url }}"{% if cur == 'news' %} aria-current="page"{% endif %}>{{ nav_news }}</a></li>
-        <li><a href="{{ t.urls.write | relative_url }}"{% if cur == 'write' %} aria-current="page"{% endif %}>{{ t.nav.write }}</a></li>
+        {% unless page.is_home %}<li><a href="{{ t.urls.write | relative_url }}"{% if cur == 'write' %} aria-current="page"{% endif %}>{{ t.nav.write }}</a></li>{% endunless %}
       </ul>
-      <a class="cx-nav__cta" href="{{ site.data.pledge[page.lang].page_url | relative_url }}">{{ nav_pledge }}</a>
+      {% unless page.is_home %}<a class="cx-nav__cta" href="{{ site.data.pledge[page.lang].page_url | relative_url }}">{{ nav_pledge }}</a>{% endunless %}
       {%- if page.alt_url %}
       {%- assign other = 'es' %}{% if page.lang == 'es' %}{% assign other = 'en' %}{% endif %}
       <a class="cx-nav__lang" href="{{ page.alt_url | relative_url }}" hreflang="{{ other }}" lang="{{ other }}">{% if page.lang == 'es' %}English{% else %}Español{% endif %}</a>
