@@ -11,7 +11,7 @@ Post regular messages directly in the relevant Slack channel and mention @fabian
 
 - **Get the guide:** DM `-help`, or post `@fabian -help` in a channel.
 - **Add news — #news:** `@fabian Add this article: [link]`. Review the English/Spanish titles and summaries plus source and publication date; then the requester or German replies `@fabian Yes, publish [article title]`.[1]
-- **News suggestions — #news (planned):** `add 1, 3` selects items from a numbered list. Review the complete bilingual entries, then approve the displayed batch with one message.[1]
+- **News suggestions — #news (planned):** `add 1, 3` selects items from a numbered list. Review every part of the complete bilingual batch, then the requester or German can approve all parts with one clear yes.[1]
 - **Remove news — #news:** `@fabian Remove [article title or link]`. Check the exact match, then the requester or German replies `@fabian Yes, remove [article title]`.[1]
 - **Start website work — #website:** `@fabian Start a website update: [describe the change]`. If a sandbox is already open, the change joins that sandbox; nothing goes live yet.[2]
 - **Build a page from a mockup — #website:** `@fabian Build this page from the attached mockup.` Fabian copies its text exactly and asks you for anything missing, like a `[day of the event]`.[2]
@@ -35,7 +35,11 @@ Before every request, Fabian checks whether his operating manual has changed and
 
 The intended workflow is for Fabian to search for District 65 news every day at **10:00 a.m. Chicago time** and post a numbered list in #news of articles not already on In the news. The schedule and message routing must be set up and verified separately; this guide does not establish that they are active.[1]
 
-To select items, reply in #news with a top-level message such as **`add 1, 3`** (or **`@fabian add 1, 3`**) and identify the suggestions list if there could be confusion. For several additions, Fabian can show all complete English/Spanish previews together for one explicit approval by the requester or German, such as **`@fabian approve batch [batch ID]`**. Selecting numbers alone does not approve publication. The complete preview must fit in one message; otherwise use smaller batches, each with its own approval. A revision needs a new batch preview and approval. Fabian publishes approved entries in the requested order, checking each one individually; a duplicate or problem pauses the remaining batch. You can stop the batch at any time.[1]
+To select items, reply in #news with a top-level message such as **`add 1, 3`** (or **`@fabian add 1, 3`**) and identify the suggestions list if there could be confusion. Selecting numbers alone does not approve publication.[1]
+
+For several additions requested together, including direct requests, Fabian can show one complete English/Spanish batch in one or more numbered, ordered top-level #news messages. Review every part; after all parts are delivered and checked, Fabian asks for one approval covering the whole batch. The requester or German can reply **`@fabian yes`**. A plain yes is enough when it is clear which batch it refers to; if not, identify the batch. An earlier request to publish or approval of a procedure is not approval of the articles.[1]
+
+If a part is missing or changed, or you ask for edits or exclusions, Fabian stops and resolves the issue; a revised batch needs a complete new preview and approval. After approval, the batch cannot be changed. Fabian publishes approved entries in order, checking each one individually; a duplicate or problem pauses the remaining batch. You can stop the batch at any time.[1]
 
 ## Add an article
 
