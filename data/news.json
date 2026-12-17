@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-16",
+      "source": "ABC7 Chicago",
+      "site": "ABC7 Chicago",
+      "url": "https://abc7chicago.com/post/parents-file-lawsuit-evanstonskokie-district-65-board-closure-dewey-lincolnwood-elementary-schools/20169422/",
+      "title": "Parents file lawsuit against Evanston/Skokie District 65 Board over elementary school closure",
+      "summary": "ABC7 Chicago reports that Dewey parents have filed a lawsuit challenging the planned closures of Dewey and Lincolnwood. The district has said the closures are needed to address financial challenges and did not immediately respond to the station’s request for comment.",
+      "title_es": "Familias presentan una demanda contra la junta del Distrito 65 de Evanston/Skokie por el cierre de escuelas primarias",
+      "summary_es": "ABC7 Chicago informa que familias de Dewey presentaron una demanda contra los cierres previstos de Dewey y Lincolnwood. El distrito ha dicho que los cierres son necesarios para afrontar dificultades financieras y no respondió de inmediato a la solicitud de comentarios de la cadena."
+    },
+    {
       "date": "2026-12-13",
       "source": "Evanston Now",
       "site": "Evanston Now",
