@@ -3,6 +3,16 @@
   "articles": [
     {
       "date": "2026-12-16",
+      "source": "CBS Chicago",
+      "site": "CBS Chicago",
+      "url": "https://www.cbsnews.com/chicago/news/evanston-skokie-school-district-65-lawsuit-school-closings-dewey-lincolnwood/",
+      "title": "Parents file lawsuit seeking to block Evanston-Skokie School District 65 school closings",
+      "summary": "CBS Chicago reports that parents filed a lawsuit seeking to block the planned closures of Dewey and Lincolnwood. The lawsuit alleges the closures would increase the concentration of Black and low-income students at some receiving schools.",
+      "title_es": "Familias presentan una demanda para impedir el cierre de escuelas del Distrito Escolar 65 de Evanston-Skokie",
+      "summary_es": "CBS Chicago informa que familias presentaron una demanda para impedir los cierres previstos de Dewey y Lincolnwood. La demanda alega que los cierres aumentarían la concentración de estudiantes negros y de bajos ingresos en algunas escuelas receptoras."
+    },
+    {
+      "date": "2026-12-16",
       "source": "ABC7 Chicago",
       "site": "ABC7 Chicago",
       "url": "https://abc7chicago.com/post/parents-file-lawsuit-evanstonskokie-district-65-board-closure-dewey-lincolnwood-elementary-schools/20169422/",
