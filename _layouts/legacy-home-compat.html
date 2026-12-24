@@ -1,0 +1,128 @@
+{%- assign t = site.data.i18n[page.lang] -%}
+{%- assign share_image = page.share_image | default: t.home.share_image -%}
+{%- assign share_title = page.share_title | default: page.title -%}
+{%- assign share_description = page.share_description | default: page.description -%}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.seo_title %}{{ page.seo_title }}{% else %}{{ page.title }}{% unless page.is_home %} · For A Brighter Evanston{% endunless %}{% endif %}</title>
+  <meta name="description" content="{{ page.description | strip_html | escape }}">
+  <meta name="theme-color" content="#13224F">
+  {%- if site.sandbox_id %}
+  <meta name="robots" content="noindex, nofollow">
+  {%- endif %}
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  {%- if page.alt_url %}
+  <link rel="alternate" hreflang="{{ page.lang }}" href="{{ page.url | absolute_url }}">
+  <link rel="alternate" hreflang="{% if page.lang == 'en' %}es{% else %}en{% endif %}" href="{{ page.alt_url | absolute_url }}">
+  {%- endif %}
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="For A Brighter Evanston">
+  <meta property="og:title" content="{{ share_title | escape }}">
+  <meta property="og:description" content="{{ share_description | strip_html | escape }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ share_image | absolute_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="{% if page.lang == 'es' %}es_US{% else %}en_US{% endif %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ share_title | escape }}">
+  <meta name="twitter:description" content="{{ share_description | strip_html | escape }}">
+  <meta name="twitter:image" content="{{ share_image | absolute_url }}">
+
+  <link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="{{ '/assets/img/icon-192.png' | relative_url }}" type="image/png" sizes="192x192">
+  <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ '/assets/img/apple-touch-icon.png' | relative_url }}" sizes="180x180">
+  {%- if page.is_home %}
+  {%- comment -%} Tells Google the site's name and logo (shown in search results) {%- endcomment -%}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "{{ '/' | absolute_url }}#website",
+        "name": "For A Brighter Evanston",
+        "alternateName": ["For a Brighter Evanston", "forabrighterevanston.org"],
+        "url": "{{ '/' | absolute_url }}",
+        "inLanguage": ["en", "es"],
+        "publisher": { "@id": "{{ '/' | absolute_url }}#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "{{ '/' | absolute_url }}#organization",
+        "name": "For A Brighter Evanston",
+        "url": "{{ '/' | absolute_url }}",
+        "logo": "{{ '/assets/img/logo-512.png' | absolute_url }}",
+        "email": "{{ site.links.email }}",
+        "sameAs": ["{{ site.links.instagram }}"]
+      }
+    ]
+  }
+  </script>
+  {%- endif %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Public+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/campaign.css' | relative_url }}">
+  {%- if page.is_home %}
+  <link rel="preload" as="image" href="{{ site.data.hero[0].file | prepend: '/assets/img/hero/' | relative_url }}" fetchpriority="high">
+  {%- endif %}
+  {%- if page.css %}
+  <link rel="stylesheet" href="{{ page.css | prepend: '/assets/css/' | relative_url }}">
+  {%- endif %}
+  {%- if page.url == '/home/voter-poll/' or page.url == '/es/encuesta/' or page.url == '/home/a-brighter-path-forward/' or page.url == '/es/un-camino-mejor/' %}
+  {%- unless page.is_home %}
+  <link rel="stylesheet" href="{{ '/assets/css/home.css' | relative_url }}">
+  {%- endunless %}
+  <link rel="stylesheet" href="{{ '/assets/css/new-homes.css' | relative_url }}">
+  {%- endif %}
+  {%- if page.url == '/home/voter-poll/' or page.url == '/es/encuesta/' %}
+  <link rel="stylesheet" href="{{ '/assets/css/release-poll.css' | relative_url }}">
+  {%- elsif page.url == '/home/a-brighter-path-forward/' or page.url == '/es/un-camino-mejor/' %}
+  <link rel="stylesheet" href="{{ '/assets/css/release-path.css' | relative_url }}">
+  {%- endif %}
+</head>
+<body class="{{ page.body_class }}{% if page.url == '/' or page.url == '/es/' %} release-home{% elsif page.url == '/home/voter-poll/' or page.url == '/es/encuesta/' %} release-poll{% elsif page.url == '/home/a-brighter-path-forward/' or page.url == '/es/un-camino-mejor/' %} release-path{% endif %}">
+  <a class="skip-link" href="#main">{{ t.nav.skip }}</a>
+  {%- if site.sandbox_id %}
+  {% include sandbox-banner.html %}
+  {%- endif %}
+
+  {% include header.html %}
+  {% include alert-bar.html %}
+
+  <main id="main" tabindex="-1">
+    {{ content }}
+  </main>
+
+  {% include footer.html %}
+  {% assign pledge_visual_preview = false %}
+  {% if site.sandbox_id == 'homepage-flyers' or site.sandbox_id == 'home-hearings-resources' %}
+    {% assign pledge_visual_preview = true %}
+  {% endif %}
+  {% if pledge_visual_preview %}
+  <dialog class="dialog" id="updates-dialog" aria-labelledby="updates-title">
+    <button type="button" class="dialog__close" data-dialog-close aria-label="{{ t.updates.close }}">{% include icons/close.svg %}</button>
+    <h2 class="dialog__title" id="updates-title">{{ t.updates.title }}</h2>
+    <p>{% if page.lang == 'es' %}Vista previa: la inscripción por correo está desactivada.{% else %}Preview only: email signup is disabled.{% endif %}</p>
+  </dialog>
+  {% else %}
+  {% include updates-dialog.html %}
+  {% endif %}
+
+  <!-- Google Forms post into this hidden frame so visitors stay on the page -->
+  <iframe name="gf_hidden" title="Form submission" hidden></iframe>
+
+  <script src="{{ '/assets/js/main.js' | relative_url }}" defer></script>
+  {%- for script in page.scripts %}
+  <script src="{{ script | prepend: '/assets/js/' | relative_url }}" defer></script>
+  {%- endfor %}
+</body>
+</html>
