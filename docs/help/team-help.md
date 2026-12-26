@@ -15,9 +15,9 @@ Post regular messages directly in the relevant Slack channel and mention @fabian
 - **Remove news — #news:** `@fabian Remove [article title or link]`. Check the exact match, then the requester or German replies `@fabian Yes, remove [article title]`.[1]
 - **Start website work — #website:** `@fabian Start a website update: [describe the change]`. If a sandbox is already open, the change joins that sandbox; nothing goes live yet.[2]
 - **Build a page from a mockup — #website:** `@fabian Build this page from the attached mockup.` Fabian copies its text exactly and asks you for anything missing, like a `[day of the event]`.[2]
-- **Request the review and vote — #website:** `@fabian Publish [sandbox name]`. Fabian reviews first, then opens a fresh vote with page links and a clear change summary. Asking to publish is not itself a vote.[2]
+- **Request the vote — #website:** `@fabian Publish [sandbox name]`. Fabian opens a vote right away with page links and a clear change summary; he does not review the update first. Asking to publish is not itself a vote. German or Kerstin can say `@fabian publish without a vote`.[2]
 - **Vote — #website:** `@fabian vote yes`, `@fabian vote no: [reason]`, or `@fabian withdraw my vote`. Only messages after the vote opens and before its deadline count; two yes and no no votes permit publication.[2]
-- **Restart voting:** if a vote is still active, say `@fabian cancel the vote`, then `@fabian Publish [sandbox name]`. An already cancelled or expired vote needs a fresh review and vote; old approvals do not carry forward.[2]
+- **Restart voting:** if a vote is still active, say `@fabian cancel the vote`, then `@fabian Publish [sandbox name]`. An already cancelled or expired vote needs a fresh vote; old approvals do not carry forward.[2]
 
 Before every request, Fabian checks whether his operating manual has changed and reads any changes, so he always follows the current rules rather than an older conversation. To save time, he doesn't reread the whole manual when nothing has changed, and he works from short task cards.[3] Reaction-reading capability is never a prerequisite for message-based voting.[2]
 
@@ -26,7 +26,7 @@ Before every request, Fabian checks whether his operating manual has changed and
 - **Get this guide:** send **`-help`** to Fabian. The latest PDF is kept in the GitHub repository at `docs/help/team-help.pdf`. This is a regular message, not the built-in `/help` command.
 
 - **Add or remove a news article:** post in **#news**, mention **@fabian**, and wait for a preview. The requester or German must explicitly confirm before the change is published.[1]
-- **Change website content:** post in **#website**, mention **@fabian**, and review the sandbox. Publication requires a review followed by **at least two yes votes and no no votes**, cast as messages to @fabian.[2]
+- **Change website content:** post in **#website**, mention **@fabian**, and look at the sandbox yourself. Publication requires **at least two yes votes and no no votes**, cast as messages to @fabian.[2]
 - **Use top-level messages, never threads.** Keep follow-up answers and confirmations in the relevant channel and identify the article or sandbox when there could be confusion.[1][2]
 
 # 1. Add or remove news articles
@@ -76,7 +76,7 @@ To stop a pending addition or removal, say “cancel” or “stop.” To restor
 
 # 2. Request a website update
 
-**A clear channel for the whole team.** Every website message should be brief and have a purpose: your request, preview links, understandable review findings, votes or results. Routine checks, technical details, internal learning notices and run-redirection tips stay behind the scenes. Brief “still working” updates remain, and Fabian should clearly explain any blocker or decision that needs your attention. Replies stay in the main channel, never in threads.
+**A clear channel for the whole team.** Every website message should be brief and have a purpose: your request, preview links, votes or results. Routine checks, technical details, internal learning notices and run-redirection tips stay behind the scenes. Brief “still working” updates remain, and Fabian should clearly explain any blocker or decision that needs your attention. Replies stay in the main channel, never in threads.
 
 ## Start or join a sandbox
 
@@ -98,32 +98,16 @@ The sandbox stays open until the group publishes or destroys it; inactivity alon
 **Site icon:** the small emblem in browser tabs and Google results is shared across the website, including both languages. It is separate from each page's sharing card. Google controls when its search results refresh and does not guarantee that an icon appears; a Search Console owner can request a homepage recrawl.[2]
 
 - New pages and changes to ordinary page content.[2]
-- Every new page includes its own sharing card: a relevant image, page-specific title and short description. Fabian prepares these with the page and shows them in the preview review. English and Spanish versions get matching copy and, when the artwork has text, matching images. The team vote covers the page and card together; existing pages are not changed automatically.[2]
-- New or updated templates: the shared building blocks that arrange page sections, headers, menus and footers. These need **no extra permission from German**. They follow the same sandbox, review and team vote as other website updates.[2]
+- Every new page includes its own sharing card: a relevant image, page-specific title and short description. Fabian prepares these with the page and shows them in the preview. English and Spanish versions get matching copy and, when the artwork has text, matching images. The team vote covers the page and card together; existing pages are not changed automatically.[2]
+- New or updated templates: the shared building blocks that arrange page sections, headers, menus and footers. These need **no extra permission from German**. They follow the same sandbox and team vote as other website updates.[2]
 - Supported text changes on built-in pages, such as home-page wording, next-meeting information and news-page labels.[2]
-- Wording on the referendum pledge: the pledge card and counter, the pledge page and the "Put the pledge on your site" page, in English and Spanish. These go through the normal preview, review and team vote. The pledge's settings, such as where signatures are stored, the Mailchimp signup and the pledge page links, can't be changed this way; ask German.[2]
+- Wording on the referendum pledge: the pledge card and counter, the pledge page and the "Put the pledge on your site" page, in English and Spanish. These go through the normal preview and team vote. The pledge's settings need a yes from German or Kerstin.[2]
 - Images in JPG, PNG, WebP or GIF format, and PDF documents up to 5 MB. Fabian should resize photos and strip location metadata before adding them.[2]
 
-**Home, Hearings and Resources update:** The site has bilingual Home, Hearings and Resources pages, a shared menu and alert bar. German approved the reviewed layout from Kerstin's mockup, including its shared stylesheet and hearing calendar files; the team approved the update by vote. Pledges and email signups are disabled in the `home-hearings-resources` preview, not on the live site. Future stylesheet or calendar changes require specific authorization.[2]
+**Changes that need a yes from German or Kerstin:** styles and scripts, site and build settings, calendar files, deleting published pages or templates, redirects, code or forms inside pages, and the pledge's settings (where pledges are stored, the Mailchimp signup and the pledge links). Fabian asks once; a yes from German or Kerstin in #website or a direct message is enough, and he records it with the change. No separate approval files, pinned versions or extra AI reviews are needed. Everything else, including new pages, templates, menus and page text, is normal team work.[2]
 
-**Website authorizations:** German has authorized Kerstin Shamberg to approve specific website changes, including restricted changes and associated process maintenance. Either can grant a scoped approval; it is not permission to publish directly, bypass safety checks or clear other holds. Fabian verifies the original human request, reviews the exact scope, and keeps authorization records separate. Examples include page-specific styling and hosting an unchanged, supplied macro-free Excel model; Fabian checks the model's safety without running it. If the checker cannot yet represent an approved change, it remains blocked until a bounded enforcement change is reviewed and tested. News remains managed separately in #news.[2]
-
-**Process maintenance is separate:** Approval for a design or model does not itself approve changes to rules, manuals or validation tools. The existing narrowly bound historical permissions retain their original records and sources; new maintenance needs its own specific approval and reviewed files. The team review and vote still apply.[2]
-
-**Mailchimp preview:** The specific signup form and script have consent for this sandbox preview only; the related checker, tests and instructions have a separate scoped maintenance approval. Neither is permission to publish or skip safety checks. Mailchimp URLs can contain personal data, and its scripts run on the page, so privacy and security need review. Do not submit real contacts without permission; a simulated CAPTCHA does not verify a real signup. The normal team review and vote still apply.[2]
-
-**Closure-hearing update:** The proposed bilingual hearing wording and old calendar removal are scoped to the exact reviewed candidate. Its checker and help changes require separately verified human authorization and independent review; a private record is not itself proof. If source provenance, exact bytes, or base change, the checker must not waive the restrictions. Normal review and team voting still apply.[2]
-
-**Letter-tool update:** The proposed preview corrects the November 16 vote date in English and Spanish and removes the SACC option in both languages. The other six options remain. The date, removal request and separate checker/guide maintenance approval have distinct human provenance; the request preceded German's later delegation. No unrelated letter behavior is approved. If the pinned live base or reviewed bytes change, Fabian stops for renewed review instead of silently retrying; after publication the live script must match the voted bytes. The normal team review and vote still apply.[2]
-
-**Copy link on the poll page:** On the English voter-poll page and its Spanish counterpart, “Copy link” / “Copiar enlace” copies that page's current URL; a fallback is available when the browser's normal clipboard action is denied. The existing permission covers only the reviewed script and its loading on these two pages, is bound to its original owner approval, and does not authorize publication or unrelated JavaScript. Fabian tests the actual action in both languages and checks the exact script against its separate approval record.[2]
-
-**Homepage photo hero and video:** Kerstin approved the bilingual hero preview and separately authorized safeguards for it. A separate scoped approval covers only the specified YouTube player, bilingual video pages and homepage discovery link; it does not permit other embeds. These form one combined candidate with the normal team vote—not direct publication. Before a vote, Fabian must independently review the safeguards and exact files, retain the separate records, verify the deployed preview and complete the usual review; photo permission and other holds remain. After a passed vote, the voted version is protected against live-site drift, and the actual live pages and assets must be verified. A request, test or deployment is not a vote.[2]
-
-**Approval example — only German or Kerstin can grant it:**
-> @fabian I approve page-specific styling for Home, The Poll and A Brighter Path Forward, in English and Spanish, and hosting the supplied macro-free Excel financial model in [sandbox name] for review only. Do not publish yet.
-
-**Changes needing a specific authorization and safety review:** stylesheets, executable scripts, site/build settings, unsafe forms or embeds, macros, and deleting published pages or existing templates. German or Kerstin can authorize a specific website change; an approval does not waive safety restrictions or make a change live. Adding or updating a template—including moving homepage sections or changing a shared menu—is part of the normal team workflow, not an exception. Shared changes must be checked on all affected pages, in English and Spanish and on phones and desktops, before voting.[2]
+**Approval example (only German or Kerstin):**
+> @fabian Yes, go ahead with the new menu colors.
 
 **Useful follow-ups in #website**
 
@@ -147,7 +131,7 @@ A mockup is a file showing what a page should look like, such as an HTML page, a
 2. **Agree what matters.** Fabian lists what he sees: the text, the layout, the style, the pictures, the links and buttons, and the Spanish. He says how he'll use each one. By default he follows the layout with the site's own style; pictures are used only if you confirm they're final and send the original files. Tell him what to change.[2]
 3. **Fill in what's missing.** Fabian lists every gap in the mockup in one message, for example `[day of the event]`, “TBD”, sample text or a button with no destination. He never fills a gap by guessing or from other pages. He may suggest an answer, but uses it only if you say yes. The update can't go to a vote until every gap is filled.[2]
 4. **The text is copied exactly.** Every word, number, capital letter and punctuation mark from the mockup appears on the page as written. Fabian doesn't fix typos on his own; he asks you. Text the site needs that the mockup doesn't have, such as the page's description for search results, is labeled as written by Fabian so you can change it. A checking tool confirms the page matches the mockup before you see the preview.[2]
-5. **Review and vote as usual.** For a visual mockup, Fabian compares the changed preview with your image at desktop and phone widths and fixes major layout differences before calling it ready. He uses the normal preview, Spanish offer, sharing card, review and team vote; this adds no separate approval step.[2]
+5. **Vote as usual.** He uses the normal preview, Spanish offer, sharing card and team vote; this adds no separate approval step. Compare the preview with your mockup yourself and ask for any fixes before voting.[2]
 
 **Tips:** send the original file rather than a screenshot of it. Mark anything not final with brackets, like `[photo of the rally]`. If the mockup has its own menu or footer, that's ignored unless you ask for a menu change.
 
@@ -155,15 +139,13 @@ A mockup is a file showing what a page should look like, such as an HTML page, a
 
 ## Request publication
 
-When the sandbox is ready, post: **“@fabian Publish [sandbox name]”** or **“@fabian Let’s vote on [sandbox name].”** This requests a review and vote; it does not bypass either step.[2]
+When the sandbox is ready, post: **“@fabian Publish [sandbox name]”** or **“@fabian Let’s vote on [sandbox name].”** This starts the vote; it does not skip it.[2]
 
-Fabian brings the sandbox up to date, checks permitted changes, links, images and language coverage, and checks desktop and phone layouts. These checks run at the same time, so this part of the review usually takes seconds rather than minutes; Fabian’s own reading of the results and screenshots still takes longer. The review lists changes, blocking problems, suggestions, Spanish status, visual findings and Fabian’s recommendation. If a visual check cannot be completed, that limitation must be disclosed. Blocking problems must be fixed before voting.[2]
+**There is no review step, and Fabian is not allowed to run one.** He brings the sandbox up to date and opens the vote straight away. He does not review, audit, verify, screenshot or re-check the update, himself or with other AI sessions, before publishing or afterwards. **You, the team, are the review:** open the preview links and look at the pages, on a phone too, before you vote. An automatic check still stops the update if it would change the news list, contains a password or key, or has broken page settings; Fabian fixes those and continues.[2]
 
-**Fabian also owns the page-organization check before every vote.** He checks clear page titles and headings, understandable navigation and link labels, working links between important pages, and English/Spanish connections. He keeps the sitemap—the page list supplied to search engines—synchronized as pages change, and checks the live list after publication. Missing important links or an incorrect page list must be fixed before voting. This helps Google understand the site but does not guarantee that Google displays subpage shortcuts.[2]
+For a new page, look at its sharing image, title and description too. These are what the page supplies when someone shares its link; an app may still show an older cached preview.[2]
 
-For a new page, review its sharing image, title and description too. These are what the page supplies when someone shares its link. Fabian checks them before and after publication; an app may still show an older cached preview.[2]
-
-Sharing cards can also be updated for existing pages without changing their on-page headlines or text. Fabian should use the approved designs and wording, preserve the rest of the site, and check every affected language version.[2]
+Sharing cards can also be updated for existing pages without changing their on-page headlines or text. Fabian should use the approved designs and wording and change every affected language version.[2]
 
 ## Cast your vote
 
@@ -175,18 +157,18 @@ Fabian’s vote message includes a link to the updated site, a direct link to ev
 - Short forms work too: “@fabian yes”, “@fabian ✅”, “@fabian no, [reason]”. To take a vote back: “@fabian withdraw my vote”. If your message is unclear, Fabian asks whether it’s a yes or a no.[2]
 - Everyone in #website can vote, including the requester. Each person counts once, using their latest vote; bots do not count. Fabian replies to every vote with the running tally.[2]
 - The update passes as soon as there are **two or more yes votes and zero no votes**. Any no vote blocks publication while it remains; please explain the concern so the group can address it.[2]
-- The vote is open for **24 hours** from Fabian’s vote message. If it expires without passing, the sandbox remains, but publication needs a fresh review and vote.[2]
-- The sandbox is **frozen during voting**. To change it, say “@fabian Cancel the vote on [sandbox name],” then request edits. A new review and vote are required afterward.[2]
+- The vote is open for **24 hours** from Fabian’s vote message. If it expires without passing, the sandbox remains, but publication needs a fresh vote.[2]
+- The sandbox is **frozen during voting**. To change it, say “@fabian Cancel the vote on [sandbox name],” then request edits. A new vote is required afterward.[2]
 
 Fabian recounts from the channel on every vote message, so a vote is never lost or counted twice. Votes after the 24-hour deadline don’t count. Fabian posts the closing message at the deadline if a scheduled check is set up, otherwise the next time anyone mentions him in #website. He doesn’t promise reminders he can’t schedule. The vote applies only to the reviewed version: if the sandbox changes, the old approvals cannot authorize publication of the new version.[2]
 
 ## After approval
 
-Fabian publishes the approved update without changing the news list, verifies the changed live pages, removes the sandbox and posts the live links and approvers. A failed build or merge conflict must be reported—not described as a successful publication.[2]
+Fabian publishes the approved update without changing the news list and posts the live links. He does not check the live pages; if something looks wrong, tell him in #website.[2]
 
-### After a website update is fully live
+**Publishing without a vote:** German or Kerstin can tell Fabian to publish an update without the team vote ("@fabian publish without a vote"). Fabian publishes right away, with no review, and records who asked. Nobody else can skip the vote.[2]
 
-Fabian finishes live-page verification, preview cleanup, durable records and the top-level completion message before running Hermes `/compact` (Slack equivalent: `!compact`) as the final closeout step. This does not run after a preview edit or while publication is pending. Compaction summarizes conversation context; it does not replace publication records or start a new conversation. If the interface cannot invoke the command, Fabian records it as pending and tells German privately instead of claiming success. This rule does not itself install an automatic runtime hook.[2]
+**The preview is always removed after publishing**, whether the update went through a vote or was published at German's or Kerstin's request. Fabian deletes it and his working copies right away, and the site also removes any preview whose changes have reached the live site automatically. The next update always starts from a fresh copy of the live site.[2]
 
 ## Restart, destroy or roll back
 
@@ -203,7 +185,7 @@ Fabian should acknowledge before starting, mention the requester, use top-level 
 
 - **👀** Request seen / work started.[1][2]
 - **⏳** Work or publication in progress.[1][2]
-- **✅** The relevant task is complete; for publication, the live result has been checked.[1][2]
+- **✅** The relevant task is complete.[1][2]
 - **⚠️** A problem or a question needing an answer; while awaiting a preview confirmation, 👀 may also remain.[1]
 
 Reactions and progress messages never substitute for an article confirmation or a website vote; website votes are messages to @fabian.[1][2]
@@ -214,6 +196,7 @@ Reactions and progress messages never substitute for an article confirmation or 
 - **Preview is wrong:** Request corrections before confirming. For news, approve the revised preview—not an earlier version.[1]
 - **Changes are not visible:** Wait for the completion message, then refresh. News builds usually take 1–2 minutes and sandbox builds about 2–3 minutes, but these are estimates; news caching can last up to ten minutes. If a build is still missing after ten minutes, ask Fabian to check its status.[1][2]
 - **Conflicting edits, failed builds or permission problems:** Fabian should explain the blocker and involve German where required rather than silently continuing.[1][2]
+- **Fabian is stuck:** if the same step fails twice or he makes no progress for 15 minutes, Fabian stops, says in plain words what is blocked and what he needs, and waits. He does not keep trying workarounds in silence.[2]
 
 ## Useful links
 
