@@ -1,0 +1,82 @@
+# Removes the sandbox once its update is published, whether it went through the
+# team vote or an owner published it directly. Runs on every push to main.
+#
+# A sandbox branch sandbox/<id> is deleted when any of these is true:
+#   - this push brought its last commit into main (it was merged),
+#   - this push copied the sandbox's changes into main (every file the sandbox
+#     changed now matches in main, and this push changed at least one of them),
+#   - a commit in this push says it published it: a "Sandbox: <id>" trailer,
+#     or a summary line starting "Publish update <id>".
+# Fabian also deletes the sandbox himself right after publishing; this is the
+# safety net so a published sandbox never stays open.
+
+name: Remove published sandboxes
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sandbox-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Delete published sandbox branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin '+refs/heads/sandbox/*:refs/remotes/origin/sandbox/*' || true
+          if [ -n "${BEFORE:-}" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            before="$BEFORE"
+          else
+            before=$(git rev-parse origin/main~1)
+          fi
+          messages=$(git log --format=%B "${before}..origin/main")
+          deleted=0
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/sandbox/); do
+            branch="${ref#origin/}"
+            id="${branch#sandbox/}"
+            reason=""
+            # A brand-new sandbox (only its empty start commit) is never touched:
+            # every rule needs this push to have changed main toward it.
+            if git merge-base --is-ancestor "$ref" origin/main && ! git merge-base --is-ancestor "$ref" "$before"; then
+              reason="merged into main"
+            else
+              fork=$(git merge-base "$before" "$ref")
+              mapfile -t files < <(git diff --name-only "$fork" "$ref" -- . ':(exclude)data/news.json')
+              if [ "${#files[@]}" -gt 0 ] && git diff --quiet origin/main "$ref" -- "${files[@]}" \
+                 && ! git diff --quiet "$before" origin/main -- "${files[@]}"; then
+                reason="this push copied its changes into main"
+              fi
+            fi
+            if [ -z "$reason" ] && printf '%s\n' "$messages" | grep -Eiq "^(Sandbox: *${id}[[:space:]]*$|Publish update \"?${id}\"?[: ])"; then
+              reason="a commit on main says it published it"
+            fi
+            if [ -n "$reason" ]; then
+              echo "Deleting $branch ($reason)"
+              git push origin --delete "$branch"
+              deleted=1
+            else
+              echo "Keeping $branch (not published yet)"
+            fi
+          done
+          # Branch deletions made with this token don't start other workflows,
+          # so rebuild the site to take the preview down.
+          if [ "$deleted" = 1 ]; then
+            gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
+          fi
