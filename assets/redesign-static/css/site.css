@@ -1550,6 +1550,9 @@ form.join .signup-choice:focus-within{outline:3px solid #DCAA44;outline-offset:2
 
 button[data-form-link="GOOGLE_FORM_LINK"]:disabled{border-style:dashed!important;opacity:.75}
 
+/* Dec 27 mobile step 6: keep the three financial figures in separate rows. */
+@media(max-width:700px){.proof .wrap{grid-template-columns:1fr;gap:28px}.proof b,body.s-bold .proof b{font-size:clamp(40px,12vw,56px)!important}}
+
 /* Dec 27 mobile step 4: let phone page headers fit their content. */
 @media(max-width:700px){.phero{height:auto;min-height:0;padding:28px 0 40px}.crumb{position:static;left:auto;right:auto;margin:0 0 16px!important}}
 
