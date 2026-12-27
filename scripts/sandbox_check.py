@@ -366,17 +366,24 @@ def check(base, url=None):
     # ---- pages
     generic = home_share_images()
     for path, has_fm, fm, body, status in changed_pages:
-        if not has_fm:
+        layout = fm.get("layout") if has_fm else None
+        # Prebuilt pages (already-rendered HTML: no settings block, or `layout: null`) and
+        # redirect stubs carry their own <head>; the layout/title/description/sharing-card
+        # rules don't apply to them. Every other check still does.
+        prebuilt = (not has_fm and path.endswith(".html")) or (has_fm and layout in (None, "null", "none", ""))
+        redirect = layout == "redirect"
+        if not has_fm and not prebuilt:
             blocking.append(f"{path}: missing the page settings block (front matter between --- lines).")
             continue
-        layout = fm.get("layout")
-        if not isinstance(layout, str) or not any(f"_layouts/{layout}{e}" in all_files for e in TEMPLATE_EXT):
-            blocking.append(f"{path}: layout {layout!r} doesn't exist in _layouts/.")
-        if fm.get("lang") not in ("en", "es"):
+        if not prebuilt:
+            if not isinstance(layout, str) or not any(f"_layouts/{layout}{e}" in all_files for e in TEMPLATE_EXT):
+                blocking.append(f"{path}: layout {layout!r} doesn't exist in _layouts/.")
+        if has_fm and fm.get("lang") not in ("en", "es") and not prebuilt:
             blocking.append(f"{path}: lang must be \"en\" or \"es\" (found {fm.get('lang')!r}).")
-        for k in ("title", "description"):
-            if not isinstance(fm.get(k), str) or not fm[k].strip():
-                blocking.append(f"{path}: {k} is missing or empty.")
+        if not prebuilt and not redirect:
+            for k in ("title", "description"):
+                if not isinstance(fm.get(k), str) or not fm[k].strip():
+                    blocking.append(f"{path}: {k} is missing or empty.")
         extra = set(fm) - FRONT_MATTER_KEYS
         if extra:
             warnings.append(f"{path}: unusual settings {sorted(extra)}.")
@@ -385,7 +392,7 @@ def check(base, url=None):
         for k in BEHAVIOR_KEYS:
             if fm.get(k) != base_fm.get(k):
                 needs_owner(f"{path}: page setting {k!r} {'set' if base_text is None else 'changed'}")
-        if status == "A":
+        if status == "A" and not prebuilt and not redirect:
             problem = share_image_problem(fm.get("share_image"), added_files, generic)
             if problem:
                 blocking.append(f"{path}: share_image {problem}.")
@@ -396,9 +403,13 @@ def check(base, url=None):
         for rx, what in WARN_PATTERNS:
             if len(rx.findall(body)) > len(rx.findall(base_body)):
                 warnings.append(f"{path}: contains {what}.")
-        if body.count("{%") != body.count("%}") or body.count("{{") != body.count("}}"):
+        if has_fm and (body.count("{%") != body.count("%}") or body.count("{{") != body.count("}}")):
             blocking.append(f"{path}: unbalanced Liquid braces ({{{{ }}}} or {{% %}}).")
         alt = fm.get("alt_url")
+        if redirect:
+            continue
+        if not alt and prebuilt:
+            continue
         if not alt:
             spanish.append(f"{page_url(path, fm)} has no {'Spanish' if fm.get('lang') == 'en' else 'English'} version linked (no alt_url).")
         else:
