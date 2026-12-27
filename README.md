@@ -65,7 +65,7 @@ data/news.json         articles for In the news
 
 No build tools or frameworks: plain HTML, CSS and JavaScript, with Jekyll includes so the header, footer and both languages stay in sync.
 
-## Updates from #website (sandbox and vote)
+## Updates from #website (sandbox and publish)
 
 Fabian builds proposed changes in a sandbox branch `sandbox/<id>`. The site is built by GitHub Actions (`.github/workflows/pages.yml`):
 - the live site at `/`,
@@ -73,14 +73,11 @@ Fabian builds proposed changes in a sandbox branch `sandbox/<id>`. The site is b
 
 Fabian works from short task cards (`docs/agents/fabian-website-cards.md`) backed by the full manual (`docs/agents/fabian-website.md`), and rereads only what changed since he last read them.
 
-Changes go live only after Fabian's validation report and a vote in #website. People vote by posting **@fabian vote yes** or **@fabian vote no: [reason]**; reactions don't count. Each person's latest vote counts, the requester included. The update publishes as soon as it has at least 2 yes and no no votes. The vote closes 24 hours after Fabian's vote message. Fabian keeps the tally in a vote record and recounts from the channel each time. See `docs/agents/fabian-website.md`.
+Anyone in #website saying **@fabian publish** puts the sandbox live right away: there is no vote, no review and no confirmation step. Fabian is not allowed to run reviews, audits or verification passes; the team looks at the preview. Changes to structural files (styles, scripts, settings, deletions, pledge settings) need a yes from German or Kerstin, recorded as an `Owner-approval:` commit trailer.
 
-People may add or update shared templates in `_includes/` and `_layouts/` through this same process, with **no extra permission from German**. This includes section ordering and shared header/menu/footer changes. Shared edits must be checked on every affected page, in both languages. Build settings, stylesheet/script files, unsafe code and deletion of existing pages or templates remain outside this permission.
+After every publication the sandbox is deleted: Fabian deletes it, and `.github/workflows/sandbox-cleanup.yml` also removes any sandbox whose changes have reached `main` and rebuilds the site.
 
-Checks used before a vote:
-- `python3 scripts/sandbox_check.py --base origin/main [--url <sandbox url>]`: what may change, page settings, unsafe code, Spanish coverage, broken links.
-- `python3 scripts/mockup_check.py extract|placeholders|compare …`: for pages built from a mockup, extracts the mockup's text, lists missing information, and checks the built page copies the text verbatim.
-- `python3 scripts/sandbox_screens.py --sandbox <sandbox url> --live <site url> <paths…>`: desktop and phone screenshots, layout problems. Needs Playwright.
+The only automated check is built into Fabian's push: `python3 scripts/sandbox_check.py --base origin/main` (exit 0 ok, 3 needs an owner's yes, 1 blocking: secrets, news-list changes, broken page settings, oversized media).
 
 GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions**.
 
