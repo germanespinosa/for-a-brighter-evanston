@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-26",
+      "source": "Evanston Now",
+      "site": "Evanston Now",
+      "url": "https://evanstonnow.com/lincolnwood-elementary-lawsuit-d65/",
+      "title": "Second suit filed over D65 school closings",
+      "summary": "Evanston Now reports two Lincolnwood parents and two other residents sued District 65 seeking to block Lincolnwood’s closure. The complaint alleges procedural, due-process, civil-rights and deed-restriction violations; those claims are allegations in the lawsuit.",
+      "title_es": "Se presenta una segunda demanda por los cierres de escuelas del D65",
+      "summary_es": "Evanston Now informa que dos familias de Lincolnwood y otros dos residentes demandaron al Distrito 65 para intentar impedir el cierre de Lincolnwood. La demanda alega infracciones de procedimiento, debido proceso, derechos civiles y restricciones de la escritura; esas afirmaciones son alegaciones de la demanda."
+    },
+    {
       "date": "2026-12-15",
       "source": "Pioneer Press / Chicago Tribune",
       "site": "Chicago Tribune",
