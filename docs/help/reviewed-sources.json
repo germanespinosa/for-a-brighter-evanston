@@ -8,11 +8,11 @@
   "docs/agents/fabian-website-cards.md": "b1c6d1d05638771178379df62bdf238ec6fa3c533010fd3e3ad2437473a8b941",
   "docs/agents/fabian-website.md": "e830c39a05f5f5472141698e641f1edbd87c61b4b6a584425febb709098b1101",
   "docs/help/team-help.md": "bb4554c0addfa501ebe8baca9ee5250ab467f1f51f8af21420b01a4fc3d38831",
-  "docs/help/team-help.pdf": "2bdab6cd6a4228284f5704defe0ff76ecba3b7ea3b81acc69239511b2423a27a",
+  "docs/help/team-help.pdf": "1e03912b26ebbce1f7fc0805c5132a48cad9bdf039c6ac351e396963a50f717c",
   "scripts/build_help_pdf.py": "9fd5105a909bdddb14ae9f58c6b426a324c598178bc0a44a542d9dc824c438a3",
   "scripts/build_site_icons.py": "79c2541a4ac57f6dca20157ac5e6d45018633092e7e702228d67524ef9dea262",
   "scripts/mockup_check.py": "26856d4708b2ee9643f7481d88dd8eceac2595111897bb25edebae5d44b3c896",
   "scripts/news_tool.py": "90855011b7d2486e48145cfca8e194eaa3c22dbb814e6342fd5d248d1e6a7c52",
-  "scripts/sandbox_check.py": "ba0ecb9ea19894d9ac91dcef6c73f49d1521794f81d4fd314bbc5cb359653dc0",
+  "scripts/sandbox_check.py": "fd7a9f74f5f3b9716e533f870627db342c97d2ecd1ada57241e275be731ee4c0",
   "scripts/sandbox_screens.py": "324aec2ba0cf8175d2ed885ff532fc7c090ad318ca2c57066358c0e05e653126"
 }
