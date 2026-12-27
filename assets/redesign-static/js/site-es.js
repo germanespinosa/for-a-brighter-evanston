@@ -247,3 +247,76 @@ document.addEventListener('click',e=>{const c=e.target.closest('.schip');if(!c)r
     });
   });
 })();
+
+/* Dec 27 mobile step 9: accessible menu disclosure for the redesigned site. */
+(() => {
+  const header = document.querySelector('header.site');
+  if (!header || header.classList.contains('has-mobile-menu')) return;
+  const nav = header.querySelector('nav');
+  const brand = header.querySelector('.brand');
+  if (!nav || !brand) return;
+  const isSpanish = (document.documentElement.lang || '').toLowerCase().startsWith('es');
+  if (!nav.id) nav.id = 'site-primary-navigation';
+  const menuButton = document.createElement('button');
+  menuButton.type = 'button';
+  menuButton.className = 'mobile-menu-button';
+  menuButton.textContent = '☰';
+  menuButton.setAttribute('aria-label', isSpanish ? 'Menú' : 'Menu');
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.setAttribute('aria-controls', nav.id);
+  brand.insertAdjacentElement('afterend', menuButton);
+  header.classList.add('has-mobile-menu');
+
+  const closeMenu = () => {
+    header.classList.remove('menu-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+    header.querySelectorAll('li.submenu-open').forEach((item) => {
+      item.classList.remove('submenu-open');
+      const disclosure = item.querySelector('.mobile-submenu-toggle');
+      if (disclosure) disclosure.setAttribute('aria-expanded', 'false');
+    });
+  };
+
+  nav.querySelectorAll(':scope > ul > li.has-sub').forEach((item, index) => {
+    const parentLink = item.querySelector(':scope > a.top');
+    const submenu = item.querySelector(':scope > ul.sub');
+    if (!parentLink || !submenu) return;
+    const submenuId = `site-mobile-submenu-${index + 1}`;
+    submenu.id = submenuId;
+    const disclosure = document.createElement('button');
+    disclosure.type = 'button';
+    disclosure.className = 'mobile-submenu-toggle';
+    disclosure.textContent = '⌄';
+    disclosure.setAttribute('aria-controls', submenuId);
+    disclosure.setAttribute('aria-expanded', 'false');
+    const label = parentLink.textContent.trim();
+    disclosure.setAttribute('aria-label', isSpanish ? `Abrir subenlaces de ${label}` : `Open ${label} links`);
+    parentLink.insertAdjacentElement('afterend', disclosure);
+    disclosure.addEventListener('click', () => {
+      const open = !item.classList.contains('submenu-open');
+      item.classList.toggle('submenu-open', open);
+      disclosure.setAttribute('aria-expanded', String(open));
+    });
+  });
+
+  const languageLink = nav.querySelector('a[lang]');
+  if (languageLink) languageLink.setAttribute('aria-label', isSpanish ? 'Cambiar idioma a inglés o español' : 'Switch language to English or Spanish');
+  menuButton.addEventListener('click', () => {
+    const open = !header.classList.contains('menu-open');
+    if (open) {
+      header.classList.add('menu-open');
+      menuButton.setAttribute('aria-expanded', 'true');
+    } else closeMenu();
+  });
+  nav.addEventListener('click', (event) => {
+    if (event.target.closest('.mobile-submenu-toggle')) return;
+    if (event.target.closest('a')) closeMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.classList.contains('menu-open')) {
+      event.preventDefault();
+      closeMenu();
+      menuButton.focus();
+    }
+  });
+})();

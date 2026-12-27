@@ -1550,6 +1550,42 @@ form.join .signup-choice:focus-within{outline:3px solid #DCAA44;outline-offset:2
 
 button[data-form-link="GOOGLE_FORM_LINK"]:disabled{border-style:dashed!important;opacity:.75}
 
+/* Dec 27 mobile step 8: keep highlighted headline lines from colliding. */
+@media(max-width:700px){h1,h2{line-height:1.22}.hl{padding:0 6px;background-size:100% 92%;background-position:0 60%}}
+
+/* Dec 27 mobile step 9: replace the wrapping nav with a compact disclosure panel. */
+.mobile-menu-button,.mobile-submenu-toggle{display:none}
+@media(max-width:899px){
+  header.site .wrap{flex-wrap:wrap;align-items:center}
+  header.site .brand{flex:1 1 auto;min-width:0}
+  header.site .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;border:2px solid #DCAA44;border-radius:4px;background:transparent;color:#F5EAD2;font:800 21px/1 sans-serif;cursor:pointer}
+  header.site.has-mobile-menu .wrap>nav{display:none;order:3;flex:0 0 calc(100% + 40px);width:calc(100% + 40px);box-sizing:border-box;margin:0 -20px -8px;padding:8px 20px;background:#FBF6EC;color:#1F4F78;border-top:1px solid #DCAA44}
+  header.site.has-mobile-menu.menu-open .wrap>nav{display:block}
+  header.site .wrap>nav>ul{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important}
+  header.site .wrap>nav>ul>li{box-sizing:border-box;width:100%;min-height:48px}
+  header.site .wrap>nav>ul>li:not(.has-sub){display:flex;align-items:center}
+  header.site .wrap>nav>ul>li:not(.has-sub)>a{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:48px;padding:8px 0;color:#1F4F78}
+  header.site .wrap>nav>ul>li.has-sub{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center}
+  header.site .wrap>nav>ul>li.has-sub>.top{grid-column:1;display:flex!important;align-items:center;min-height:48px;padding:8px 0;border:0!important;color:#1F4F78}
+  header.site .mobile-submenu-toggle{grid-column:2;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;background:transparent;color:#1F4F78;font:700 22px/1 sans-serif;cursor:pointer}
+  header.site ul.sub,header.site li.has-sub:hover>ul.sub{display:none!important;position:static!important;grid-column:1/-1;min-width:0!important;margin:0 0 8px 12px;padding:0 0 0 12px!important;border:0!important;border-left:3px solid #DCAA44!important;box-shadow:none!important;flex-direction:column!important;gap:0!important;align-items:stretch!important;background:#FBF6EC}
+  header.site li.has-sub.submenu-open>ul.sub{display:flex!important}
+  header.site ul.sub li a{display:flex;align-items:center;min-height:44px;padding:8px 0;color:#1F4F78}
+  header.site .wrap>nav>ul .cta{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;background:#DCAA44;color:#1F4F78}
+  header.site .wrap>nav>ul>li:has(>a[lang])>a{font-size:0}
+  header.site .wrap>nav>ul>li> a[lang]::after{content:"ES/EN";font-size:15px}
+}
+@media(min-width:900px){header.site .mobile-menu-button,header.site .mobile-submenu-toggle{display:none!important}}
+
+/* Dec 27 mobile step 7: keep the segregation statistics within the screen. */
+@media(max-width:700px){.where4{grid-template-columns:1fr}.where4 .big,.where4 .big.sm{font-size:clamp(36px,10vw,56px)}}
+
+/* Dec 27 mobile step 6: keep the three financial figures in separate rows. */
+@media(max-width:700px){.proof .wrap{grid-template-columns:1fr;gap:28px}.proof b,body.s-bold .proof b{font-size:clamp(40px,12vw,56px)!important}}
+
+/* Dec 27 mobile step 4: let phone page headers fit their content. */
+@media(max-width:700px){.phero{height:auto;min-height:0;padding:28px 0 40px}.crumb{position:static;left:auto;right:auto;margin:0 0 16px!important}}
+
 /* Two-stage signup: local review only. */
 .rolesform [hidden]{display:none!important}.rolesform .signup-live{background:#fff;color:#173D5E!important;border:2px solid #173D5E;padding:12px;margin:12px 0;overflow-wrap:anywhere}.rolesform .signup-consent{display:flex;gap:.6em;align-items:flex-start;margin:12px 0}.rolesform .signup-consent input{width:auto;flex:none;margin-top:.35em}.rolesform [data-signup-fallback]{margin:12px 0}.rolesform .signup-step-nav{display:flex;gap:.5em;flex-wrap:wrap}.rolesform button:disabled{opacity:.65;cursor:not-allowed}
 
@@ -1559,3 +1595,16 @@ form.join.rolesform .fine{font-size:15px!important;opacity:1!important}
 
 /* Local signup feedback. */
 .rolesform [hidden]{display:none!important}.rolesform [data-signup-status]{background:#fff;color:#173d5e!important;border:2px solid #173d5e;padding:12px;margin:12px 0;overflow-wrap:anywhere}.rolesform [data-signup-captcha],.rolesform [data-signup-edit]{display:block;margin:12px 0}.rolesform button:disabled{opacity:.65;cursor:not-allowed}
+
+/* Dec 27 phone fixes, follow-up: older !important / more specific rules were winning. */
+@media(max-width:899px){
+  header.site .wrap{flex-wrap:wrap!important;justify-content:space-between!important}
+  header.site .wrap>.brand{flex:1 1 0!important;min-width:0!important}
+  header.site .mobile-menu-button{order:2;margin-left:auto!important;color:#1F4F78!important;border-color:#1F4F78!important;font-size:24px!important}
+  header.site.has-mobile-menu .wrap>nav{order:3}
+  header.site .wrap>nav .ddc{display:none!important}
+}
+@media(max-width:700px){
+  .proof .wrap,body.s-bold .proof .wrap{grid-template-columns:1fr!important;grid-template-rows:none!important;row-gap:28px!important}
+  .phero .crumb,body.s-bold .phero .crumb{position:static!important;top:auto!important;left:auto!important;right:auto!important;margin:0 0 16px!important}
+}
