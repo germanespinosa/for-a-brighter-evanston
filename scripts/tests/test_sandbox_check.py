@@ -66,6 +66,33 @@ class SandboxCheckTests(unittest.TestCase):
         code, report = self.check()
         self.assertEqual(code, 0, report)
 
+    def test_prebuilt_page_edit_is_ready(self):
+        self.write("es/opciones/index.html", "---\nlayout: null\nlang: es\n---\n<html><head><title>Viejo</title></head></html>\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "prebuilt"); self.git("branch", "-f", "main", "HEAD")
+        self.write("es/opciones/index.html", "---\nlayout: null\nlang: es\n---\n<html><head><title>Un camino mejor</title></head></html>\n")
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+        self.assertEqual(code, 0)
+
+    def test_new_prebuilt_page_needs_no_card(self):
+        self.write("es/recursos/index.html", "---\nlayout: null\nlang: es\n---\n<html><head><title>Recursos</title></head></html>\n")
+        self.write("plain/index.html", "<html><head><title>Plain</title></head></html>\n")
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+
+    def test_redirect_stub_is_ready(self):
+        self.write("_layouts/redirect.html", "<meta http-equiv=refresh>\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "layout"); self.git("branch", "-f", "main", "HEAD")
+        self.write("old/index.html", "---\nlayout: redirect\nlang: en\nredirect_to: /about/\nsitemap: false\n---\n")
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+
+    def test_prebuilt_page_with_secret_still_blocks(self):
+        fake_key = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.write("es/x/index.html", "---\nlayout: null\nlang: es\n---\n<script>k='" + fake_key + "'</script>\n")
+        code, report = self.check()
+        self.assertEqual(code, 1)
+
     def test_new_page_without_card_blocks(self):
         self.page("faq/index.html")
         code, report = self.check()
@@ -86,7 +113,8 @@ class SandboxCheckTests(unittest.TestCase):
         self.assertTrue(any("news" in b for b in report["blocking"]))
 
     def test_secret_blocks(self):
-        self.write("_data/i18n/en.yml", "home:\n  title: ghp_abcdefghijklmnopqrstuvwxyz0123\n  share_image: /assets/img/home.png\n")
+        fake_token = "ghp" + "_abcdefghijklmnopqrstuvwxyz0123"
+        self.write("_data/i18n/en.yml", "home:\n  title: " + fake_token + "\n  share_image: /assets/img/home.png\n")
         code, report = self.check()
         self.assertTrue(any("token" in b for b in report["blocking"]))
 
