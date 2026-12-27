@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-15",
+      "source": "Pioneer Press / Chicago Tribune",
+      "site": "Chicago Tribune",
+      "url": "https://www.chicagotribune.com/2026/12/15/evanstons-district-65-votes-close-schools/",
+      "title": "Evanston’s District 65, facing budget woes, votes to close Dewey, Lincolnwood Schools",
+      "summary": "The Chicago Tribune reports the board voted 4-3 to close Dewey and Lincolnwood after a nearly six-hour meeting. The article says District 65’s expenses were rising faster than revenues and notes the closures were planned for after the 2026-27 school year.",
+      "title_es": "El Distrito 65 de Evanston, ante dificultades presupuestarias, vota por cerrar las escuelas Dewey y Lincolnwood",
+      "summary_es": "El Chicago Tribune informa que la junta votó 4-3 por cerrar Dewey y Lincolnwood después de una reunión de casi seis horas. El artículo dice que los gastos del Distrito 65 aumentaban más rápido que los ingresos y señala que los cierres estaban previstos después del año escolar 2026-27."
+    },
+    {
       "date": "2026-12-16",
       "source": "The Daily Northwestern",
       "site": "The Daily Northwestern",
