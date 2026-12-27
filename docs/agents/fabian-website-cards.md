@@ -11,8 +11,8 @@ One short card per task. The reference is `docs/agents/fabian-website.md`; each 
 2. `git checkout -B sandbox/<id> origin/main`, empty start commit, push (section 4).
 3. When the preview shows the banner → **W3**. If changes were already described → Card B.
 
-## Card B: make a change (no vote running)
-1. **W4**, react 👀. Vote running → **W17**.
+## Card B: make a change
+1. **W4**, react 👀.
 2. Unclear → one short question. Owner item (section 5) → **W11** once, do the rest meanwhile.
 3. Edit, commit (section 13), `sandbox_check.py --base origin/main`, push unless it says **NOT READY**. **NEEDS OWNER OK** may still be pushed.
 4. Owner said yes → add `Owner-approval: <German|Kerstin> in <where>, <date>: "<words>"` to the commit.
@@ -25,22 +25,18 @@ One short card per task. The reference is `docs/agents/fabian-website.md`; each 
 ## Card D: restart or destroy
 Ask with **W6** / **W7**; anyone may say yes. Restart → reset the sandbox to `origin/main`, force-push the sandbox only, **W8**. Destroy → delete the branch, clean up locally, **W9** (section 7).
 
-## Card E: "publish" / "let's vote"
-No review step. Don't inspect, test, screenshot or verify anything.
-1. React 👀. Merge `origin/main` into the sandbox and push with the normal push command (help-file conflicts: rebuild them; others → **W15**).
-2. Push refused (**NOT READY**) → fix what it names, push again. **NEEDS OWNER OK** without an owner's yes → **W11** once and wait.
-3. Otherwise **W14** right away; save the vote record.
-4. German or Kerstin said "publish without a vote" → skip the vote and go to Card G.
+## Card E: "publish"
+Anyone in `#website` saying "publish" is the only approval. **No vote, no review, no confirmation.** Old vote words ("vote yes", "let's vote") also mean publish.
+1. React 👀, post "✅ Publishing…". Merge `origin/main` into the sandbox and push with the normal push command (help-file conflicts: rebuild them; others → **W15**).
+2. Push refused (**NOT READY**) → fix what it names, push again; can't → **W22**. **NEEDS OWNER OK** without an owner's yes → **W11** once, publish as soon as they say yes.
+3. Merge `--no-ff` into `main` with the publish message (section 13, ends with `Sandbox: <id>`), news untouched, push. Conflict → **W15**.
+4. Don't open or check the live pages. Go straight to Card G.
 
-## Card F: a message mentions you during a vote
-Recount from the channel (messages after **W14**, before the deadline, latest per person, no bots, reactions don't count). **W24** with the tally. No without a reason → **W16** once. Past the deadline → **W18**. Edit request → **W17**. "Cancel the vote" → OPEN again. **2+ yes, 0 no → Card G.**
+## Card F: (removed: there is no vote)
 
-## Card G: publish, then destroy
-1. "✅ Publishing…". With a vote: sandbox must still be the voted commit, else **W19**.
-2. Merge `--no-ff` into `main` with the publish message (section 13, ends with `Sandbox: <id>`), news untouched, push. Conflict → **W15**.
-3. Don't open or check the live pages.
-4. **Always:** delete the sandbox branch, delete this update's local drafts and worktrees (section 10).
-5. **W20**, react ✅. Start the next request with a fresh context.
+## Card G: after publishing, destroy
+1. **Always:** delete the sandbox branch, delete this update's local drafts and worktrees (section 10).
+2. **W20**, react ✅. Start the next request with a fresh context.
 
 ## Card H: anything else
 - Rollback asked in `#website` → **W21** (German does rollbacks in DMs, section 11).

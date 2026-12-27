@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the open sandbox update before a preview push, a vote or publication.
+"""Check the open sandbox update before a preview push or publication.
 
 Run from the repository root, on the sandbox branch:
 
@@ -505,9 +505,9 @@ def main():
     if report["blocking"]:
         result, code = "NOT READY: fix the blocking problems", 1
     elif report["owner"] and not approved:
-        result, code = "NEEDS OWNER OK from German or Kerstin before the vote or publication (the preview may be pushed)", 3
+        result, code = "NEEDS OWNER OK from German or Kerstin before publication (the preview may be pushed)", 3
     else:
-        result, code = "OK TO VOTE (review warnings)", 0
+        result, code = "OK TO PUBLISH (review warnings)", 0
     report["result"] = result
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
