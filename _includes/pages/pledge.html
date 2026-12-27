@@ -10,7 +10,7 @@
   <h1 class="pl-sr">{{ p.title }}</h1>
   <section class="pl-sec pl-sec--cream pl-sec--top" id="pledge" aria-label="{{ p.title }}">
     <div class="pl-wrap">
-      <iframe class="pl-frame" src="{{ embed_src }}" title="{{ p.frame_title }}"></iframe>
+      <p class="pl-lead">{% if page.lang == 'es' %}El compromiso está cerrado. ¡Gracias a todas las personas que firmaron!{% else %}The pledge is closed. Thank you to everyone who signed!{% endif %}</p>
     </div>
   </section>
 
