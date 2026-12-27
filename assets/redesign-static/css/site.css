@@ -1595,3 +1595,16 @@ form.join.rolesform .fine{font-size:15px!important;opacity:1!important}
 
 /* Local signup feedback. */
 .rolesform [hidden]{display:none!important}.rolesform [data-signup-status]{background:#fff;color:#173d5e!important;border:2px solid #173d5e;padding:12px;margin:12px 0;overflow-wrap:anywhere}.rolesform [data-signup-captcha],.rolesform [data-signup-edit]{display:block;margin:12px 0}.rolesform button:disabled{opacity:.65;cursor:not-allowed}
+
+/* Dec 27 phone fixes, follow-up: older !important / more specific rules were winning. */
+@media(max-width:899px){
+  header.site .wrap{flex-wrap:wrap!important;justify-content:space-between!important}
+  header.site .wrap>.brand{flex:1 1 0!important;min-width:0!important}
+  header.site .mobile-menu-button{order:2;margin-left:auto!important;color:#1F4F78!important;border-color:#1F4F78!important;font-size:24px!important}
+  header.site.has-mobile-menu .wrap>nav{order:3}
+  header.site .wrap>nav .ddc{display:none!important}
+}
+@media(max-width:700px){
+  .proof .wrap,body.s-bold .proof .wrap{grid-template-columns:1fr!important;grid-template-rows:none!important;row-gap:28px!important}
+  .phero .crumb,body.s-bold .phero .crumb{position:static!important;top:auto!important;left:auto!important;right:auto!important;margin:0 0 16px!important}
+}
