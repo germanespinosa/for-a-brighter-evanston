@@ -1551,7 +1551,7 @@ form.join .signup-choice:focus-within{outline:3px solid #DCAA44;outline-offset:2
 button[data-form-link="GOOGLE_FORM_LINK"]:disabled{border-style:dashed!important;opacity:.75}
 
 /* Dec 27 mobile step 4: let phone page headers fit their content. */
-@media(max-width:700px){.phero{height:auto;min-height:0;padding:28px 0 40px}}
+@media(max-width:700px){.phero{height:auto;min-height:0;padding:28px 0 40px}.crumb{position:static;left:auto;right:auto;margin:0 0 16px!important}}
 
 /* Two-stage signup: local review only. */
 .rolesform [hidden]{display:none!important}.rolesform .signup-live{background:#fff;color:#173D5E!important;border:2px solid #173D5E;padding:12px;margin:12px 0;overflow-wrap:anywhere}.rolesform .signup-consent{display:flex;gap:.6em;align-items:flex-start;margin:12px 0}.rolesform .signup-consent input{width:auto;flex:none;margin-top:.35em}.rolesform [data-signup-fallback]{margin:12px 0}.rolesform .signup-step-nav{display:flex;gap:.5em;flex-wrap:wrap}.rolesform button:disabled{opacity:.65;cursor:not-allowed}
