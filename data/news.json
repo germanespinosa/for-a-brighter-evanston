@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-15",
+      "source": "FOX 32 Chicago",
+      "site": "FOX 32 Chicago",
+      "url": "https://www.fox32chicago.com/news/district-65-dewey-lincolnwood-school-closures",
+      "title": "'Shame!': Evanston-Skokie school board votes to close Dewey, Lincolnwood elementary schools",
+      "summary": "FOX reports the District 65 board voted to close Dewey and Lincolnwood, affecting more than 700 students, amid a reported $20 million budget gap. It also cites a state integration report projecting greater separation between Black and white students.",
+      "title_es": "¡Vergüenza!: la junta escolar de Evanston-Skokie vota por cerrar las primarias Dewey y Lincolnwood",
+      "summary_es": "FOX informa que la junta del Distrito 65 votó por cerrar Dewey y Lincolnwood, lo que afectaría a más de 700 estudiantes, en medio de una brecha presupuestaria reportada de $20 millones. También cita un informe estatal de integración que proyecta una mayor separación entre estudiantes negros y blancos."
+    },
+    {
       "date": "2026-12-16",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
