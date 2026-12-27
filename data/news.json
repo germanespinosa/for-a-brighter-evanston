@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-14",
+      "source": "The Daily Northwestern",
+      "site": "The Daily Northwestern",
+      "url": "https://dailynorthwestern.com/2026/12/14/city/d65-board-votes-4-3-to-close-dewey-and-lincolnwood-elementary-schools/",
+      "title": "D65 board votes 4-3 to close Dewey and Lincolnwood Elementary Schools",
+      "summary": "The Daily Northwestern reports the board voted 4-3 to close both schools after 2026-27, with projected annual savings of $3 million. Financial advisers said further cuts and a referendum may be needed to address District 65’s structural deficit.",
+      "title_es": "La junta del D65 vota 4-3 a favor de cerrar las escuelas primarias Dewey y Lincolnwood",
+      "summary_es": "The Daily Northwestern informa que la junta votó 4-3 a favor de cerrar ambas escuelas después del año escolar 2026-27, con ahorros anuales proyectados de $3 millones. Asesores financieros dijeron que podrían ser necesarios más recortes y un referéndum para atender el déficit estructural del Distrito 65."
+    },
+    {
       "date": "2026-12-15",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
