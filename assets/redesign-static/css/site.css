@@ -1550,6 +1550,9 @@ form.join .signup-choice:focus-within{outline:3px solid #DCAA44;outline-offset:2
 
 button[data-form-link="GOOGLE_FORM_LINK"]:disabled{border-style:dashed!important;opacity:.75}
 
+/* Dec 27 mobile step 8: keep highlighted headline lines from colliding. */
+@media(max-width:700px){h1,h2{line-height:1.22}.hl{padding:0 6px;background-size:100% 92%;background-position:0 60%}}
+
 /* Dec 27 mobile step 7: keep the segregation statistics within the screen. */
 @media(max-width:700px){.where4{grid-template-columns:1fr}.where4 .big,.where4 .big.sm{font-size:clamp(36px,10vw,56px)}}
 
