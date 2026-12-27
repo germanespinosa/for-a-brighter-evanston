@@ -100,6 +100,9 @@ jobs:
           mkdir -p "_site/sandbox"
           mv _sandbox_site "_site/sandbox/$ID"
           rm -f "_site/sandbox/$ID/robots.txt" "_site/sandbox/$ID/sitemap.xml" "_site/sandbox/$ID/CNAME"
+          # Prebuilt pages hard-code /assets/... and /page/ links; keep them inside the preview
+          live_url=$(grep -E '^url:' live/_config.yml | head -n1 | sed -E 's/^url:[[:space:]]*//; s/[[:space:]]*$//')
+          python3 live/scripts/sandbox_rewrite_links.py "_site/sandbox/$ID" "$ID" "$live_url"
           echo "Sandbox published at /sandbox/$ID/"
 
       - name: Upload the site
