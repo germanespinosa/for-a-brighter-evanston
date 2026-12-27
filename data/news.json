@@ -3,6 +3,16 @@
   "articles": [
     {
       "date": "2026-12-15",
+      "source": "NBC Chicago",
+      "site": "NBC Chicago",
+      "url": "https://www.nbcchicago.com/news/local/2-north-suburban-schools-to-close-for-good-after-a-late-night-controversial-vote/4029510/",
+      "title": "2 north suburban schools to close for good after a late-night, controversial vote",
+      "summary": "NBC reports the board voted 4-3 to close both schools after a late-night meeting, with closures expected by July 1, 2027. The story says some parents are considering legal action and cites projected savings of about $15 million over five fiscal years.",
+      "title_es": "Dos escuelas de los suburbios del norte cerrarán definitivamente tras una votación polémica a altas horas de la noche",
+      "summary_es": "NBC informa que la junta votó 4-3 por cerrar ambas escuelas tras una reunión que terminó tarde, con los cierres previstos para el 1 de julio de 2027. El reportaje dice que algunas familias consideran emprender acciones legales y cita ahorros proyectados de unos $15 millones en cinco años fiscales."
+    },
+    {
+      "date": "2026-12-15",
       "source": "FOX 32 Chicago",
       "site": "FOX 32 Chicago",
       "url": "https://www.fox32chicago.com/news/district-65-dewey-lincolnwood-school-closures",
