@@ -3,6 +3,16 @@
   "articles": [
     {
       "date": "2026-12-14",
+      "source": "CBS Chicago",
+      "site": "CBS Chicago",
+      "url": "https://www.cbsnews.com/chicago/news/evanston-skokie-school-district-65-vote-elementary-school-closures/",
+      "title": "Evanston-Skokie School District 65 votes to close 2 elementary schools amid budget issues",
+      "summary": "CBS reports the board voted 4-3 to close the schools, requiring about 700 students to change schools and cutting 30 staff positions. District leaders projected $3 million in annual savings; families said the transition plan remained unclear and they would pursue legal action.",
+      "title_es": "El Distrito Escolar 65 de Evanston-Skokie vota por cerrar 2 escuelas primarias en medio de problemas presupuestarios",
+      "summary_es": "CBS informa que la junta votó 4-3 por cerrar las escuelas, lo que obligaría a unos 700 estudiantes a cambiar de escuela y eliminaría 30 puestos de trabajo. La dirección del distrito proyectó ahorros anuales de $3 millones; las familias dijeron que el plan de transición seguía sin estar claro y que emprenderían acciones legales."
+    },
+    {
+      "date": "2026-12-14",
       "source": "The Daily Northwestern",
       "site": "The Daily Northwestern",
       "url": "https://dailynorthwestern.com/2026/12/14/city/d65-board-votes-4-3-to-close-dewey-and-lincolnwood-elementary-schools/",
