@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-16",
+      "source": "Evanston Now",
+      "site": "Evanston Now",
+      "url": "https://evanstonnow.com/district-65-school-closures-lawsuit/",
+      "title": "Dewey parents sue D65 over school closing",
+      "summary": "Evanston Now reports three Dewey families filed a lawsuit seeking a temporary restraining order to stop the closure. The complaint alleges flaws in boundary planning, financial projections and public process; these are allegations made in the lawsuit.",
+      "title_es": "Padres de Dewey demandan al D65 por el cierre de la escuela",
+      "summary_es": "Evanston Now informa que tres familias de Dewey presentaron una demanda para solicitar una orden de restricción temporal que detenga el cierre. La demanda alega deficiencias en la planificación de límites, las proyecciones financieras y el proceso público; son alegaciones presentadas en la demanda."
+    },
+    {
       "date": "2026-12-14",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
