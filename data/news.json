@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-27",
+      "source": "Evanston RoundTable",
+      "site": "Evanston RoundTable",
+      "url": "https://evanstonroundtable.com/2026/12/27/second-lawsuit-filed-against-district-65-over-lincolnwood-dewey-closure-decision/",
+      "title": "Second lawsuit filed against District 65 over Lincolnwood, Dewey closure decision",
+      "summary": "The RoundTable reports that a second group filed suit to stop the planned Dewey and Lincolnwood closures, challenging the closure process and arguing that deed restrictions limit use of the Lincolnwood property.",
+      "title_es": "Presentan una segunda demanda por la decisión de cerrar Lincolnwood y Dewey en el Distrito 65",
+      "summary_es": "El RoundTable informa que un segundo grupo presentó una demanda para detener los cierres previstos de Dewey y Lincolnwood; el litigio cuestiona el proceso y sostiene que las restricciones de la escritura limitan el uso del terreno de Lincolnwood."
+    },
+    {
       "date": "2026-12-26",
       "source": "Evanston Now",
       "site": "Evanston Now",
