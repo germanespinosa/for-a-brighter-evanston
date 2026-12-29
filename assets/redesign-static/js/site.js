@@ -13,7 +13,6 @@ const receipts=[
 (document.getElementById('receiptList')||{}).innerHTML=receipts.map(r=>`<li><span class="n" style="font-size:24px">${r[1]}<br><span style="font:800 13px Archivo;color:var(--steel);text-transform:uppercase;letter-spacing:.06em">${r[0]}</span></span><span class="t">${r[2]}</span>${r[4]?`<a class="src" href="${r[4]}"${/^http/.test(r[4])?' target="_blank" rel="noopener"':''}>${r[3]}</a>`:`<span class="src">${r[3]}</span>`}</li>`).join('');
 
 const tl=[
- ['Jan 11','Board','Board votes on the rest of the plan, including cuts to early childhood. Show up for early childhood educators.','big','20270111','D65 Board votes on the rest of the plan (early childhood cuts)'],
  ['Jan 13','Court','1:30 p.m.: emergency hearing on the families\' request to pause the closures. Fill the courtroom.','big','20270113T133000/20270113T153000','Court hearing: families\' request to pause the D65 closures','Daley Center, Courtroom 2403, 50 W. Washington St., Chicago'],
  ['Jan 18','Superintendent','Interim Superintendent Kaine Osburn takes over from Dr. Witherspoon','','20270118','Kaine Osburn becomes D65 sole interim superintendent'],
  ['Jan 25','Board','Board meeting','','20270125','D65 Board meeting'],
