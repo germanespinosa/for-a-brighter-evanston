@@ -1608,3 +1608,19 @@ form.join.rolesform .fine{font-size:15px!important;opacity:1!important}
   .proof .wrap,body.s-bold .proof .wrap{grid-template-columns:1fr!important;grid-template-rows:none!important;row-gap:28px!important}
   .phero .crumb,body.s-bold .phero .crumb{position:static!important;top:auto!important;left:auto!important;right:auto!important;margin:0 0 16px!important}
 }
+
+/* Dec 27: In Court page, two separate lawsuits (case cards, case banners, claims list, "coming soon" button). Append to the end of site.css. */
+.cdoors{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+.cdoor{display:flex;flex-direction:column;gap:10px;background:#F5EAD2;border-top:6px solid #DCAA44;padding:26px 28px 28px;color:#1F4F78;text-decoration:none;border-radius:0}
+.cdoor h3{font:900 28px/1.15 Archivo,sans-serif;margin:0;color:#1F4F78}
+.cdoor p{margin:0;color:#1F4F78!important;opacity:1!important;font:400 17px/1.5 "Public Sans",sans-serif}
+.cdoor .dtag{font:800 12px/1 "Public Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#2D6A9C}
+.cdoor .dstat{color:#1F4F78!important;opacity:1!important;font:400 16px/1.4 "Public Sans",sans-serif;border-top:1px solid rgba(31,79,120,.2);padding-top:12px;margin-top:auto}
+.cdoor .tlink{align-self:flex-start;opacity:1!important}.cdoor *{opacity:1}.cdoor:hover{transform:translateY(-2px)}
+.casehead{background:#1F4F78;color:#F5EAD2;padding:56px 0 48px;border-top:10px solid #DCAA44}
+.casehead .ctag{display:block;font:800 13px/1 "Public Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#DCAA44;margin-bottom:14px}
+.casehead .cname{font:900 clamp(40px,7vw,72px)/1.05 Archivo,sans-serif;color:#F5EAD2;margin:0 0 16px}
+.casehead .csub{font:700 20px/1.4 "Public Sans",sans-serif;color:#F5EAD2;margin:0 0 14px}.casehead .cmeta{font:400 17px/1.55 "Public Sans",sans-serif;color:#F5EAD2;max-width:820px;margin:0}
+span.btn.soon{cursor:default;opacity:.75}span.btn.soon:hover{transform:none}ol.claims{margin:8px 0 18px;padding-left:22px;font:400 16px/1.5 "Public Sans",sans-serif;color:#1F4F78}ol.claims li{margin:4px 0}.kidsl{margin-top:24px;max-width:860px}
+@media(max-width:700px){.cdoors{grid-template-columns:1fr;gap:20px}.casehead{padding:40px 0 34px}.cdoor h3{font-size:24px}}
+
