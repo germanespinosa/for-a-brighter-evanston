@@ -101,7 +101,7 @@ git ls-remote --heads origin 'refs/heads/sandbox/*'
 | Pages | New or existing `index.html`/`.md` pages; Spanish versions under `es/`. |
 | Templates and shared parts | `_layouts/`, `_includes/` (header, menu, footer, page sections). Change both languages. |
 | Page text | `_data/i18n/en.yml`, `_data/i18n/es.yml`, `_data/new_homes.yml`, `_data/news_page.yml`, `_data/event.yml`, `_data/hero.yml`, `_data/pledge.yml`, `_data/pledge_page.yml`, `_data/pledge_embed.yml` (wording only). |
-| Files | Images in `assets/img/` (JPG, PNG, WebP, GIF), documents in `assets/files/` (PDF), up to 5 MB each. |
+| Files | Images, video, audio and documents (JPG, PNG, WebP, GIF, AVIF, SVG, MP4, WebM, MOV, MP3, PDF, Word, Excel, PowerPoint, CSV) in `assets/img/`, `assets/files/` or `assets/redesign-static/assets/`. Anything over 5 MB gets a warning; GitHub can't store files over 100 MB. |
 
 ### Owner items (need a yes from German or Kerstin)
 
@@ -120,7 +120,7 @@ Owner items:
 - pledge settings: `endpoint`, `turnstile_sitekey`, anything under `mailchimp`, the pledge page links, and the source and "three ways" links on the pledge page,
 - adding or removing settings in the page text files.
 
-An owner's yes is enough. **No private approval files, no pinned commits, no independent AI review and no checker changes are needed.** If the change itself is to `scripts/sandbox_check.py` or this manual, the same owner yes covers it.
+An owner's yes is enough. **When German or Kerstin asks for the change themselves, their request is the yes**: record it in the commit trailer and don't ask again. **No private approval files, no pinned commits, no independent AI review and no checker changes are needed.** If the change itself is to `scripts/sandbox_check.py` or this manual, the same owner yes covers it.
 
 ### Never
 
@@ -159,7 +159,7 @@ share_image: /assets/img/share-faq-en.jpg
 
 - One `<h1>`. Internal links and images use `{{ '/path/' | relative_url }}`.
 - Images: descriptive `alt`, `width`/`height`, resized to about 1600 px wide (under 500 KB), location data removed.
-- **Every new page needs its own sharing card:** a new 1200 × 630 image in `assets/img/` and `title`, `description`, `share_image` set for that page (Spanish pages get their own text). Optional `share_title`/`share_description` change only the sharing copy.
+- **Every new page should have its own sharing card** (the checker warns if it doesn't; it only blocks if the image file is missing): a new 1200 × 630 image in `assets/img/` and `title`, `description`, `share_image` set for that page (Spanish pages get their own text). Optional `share_title`/`share_description` change only the sharing copy.
 - Spanish is encouraged. When someone adds English without Spanish, offer to translate. Pages with both versions point to each other with `alt_url`.
 
 ---
@@ -179,7 +179,7 @@ While the update is OPEN:
    python3 scripts/sandbox_check.py --base origin/main; test $? -ne 1 && git push origin sandbox/<id>
    ```
 
-   The check result **NEEDS OWNER OK** (exit 3) does not stop the preview push; only **NOT READY** (exit 1) does. Fix blocking problems yourself; they are real problems (news list changed, a secret, broken page settings, a file over 5 MB).
+   The check result **NEEDS OWNER OK** (exit 3) does not stop the preview push; only **NOT READY** (exit 1) does. Fix blocking problems yourself; they are real problems that would break the site or leak something: the news list changed, a password or key, a template tag (`{{` or `{%`) opened and never closed, a layout or sharing image file that doesn't exist, two pages with the same address, a file over 100 MB, broken YAML. Everything else is a warning: mention it in **W5** and carry on.
 4. Batch requests that arrive together into one push.
 5. When the preview has rebuilt (the banner appears, section 4 step 4), post **W5**. Don't open or inspect the pages.
 

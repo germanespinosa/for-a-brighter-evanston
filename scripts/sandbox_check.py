@@ -54,8 +54,9 @@ LOCKED_DATA_KEYS = {
     "_data/pledge_page.yml": re.compile(r"(sources\[\d+\]\.url|(en|es)\.ways\[\d+\]\.url)"),
 }
 NEWS_FILE = "data/news.json"
-MEDIA_DIRS = ("assets/img/", "assets/files/")
-MEDIA_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf", ".svg", ".ics"}
+MEDIA_DIRS = ("assets/img/", "assets/files/", "assets/redesign-static/assets/")
+MEDIA_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".pdf", ".svg", ".ics", ".mp4", ".webm", ".mov", ".m4v",
+             ".mp3", ".m4a", ".vtt", ".docx", ".xlsx", ".pptx", ".csv", ".txt"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 PAGE_EXT = {".html", ".md"}
 TEMPLATE_DIRS = ("_includes/", "_layouts/")
@@ -66,7 +67,8 @@ OWNER_PREFIXES = ("assets/css/", "assets/js/", ".github/", "scripts/", "docs/", 
 OWNER_FILES = {"_config.yml", "CNAME", "Gemfile", "Gemfile.lock", "robots.txt", "sitemap.xml",
                "favicon.svg", "favicon.ico", "404.html", "README.md", "AGENTS.md", ".gitignore"}
 MEDIA_WARN_BYTES = 500 * 1024
-MEDIA_MAX_BYTES = 5 * 1024 * 1024
+MEDIA_MAX_BYTES = 95 * 1024 * 1024   # GitHub rejects files over 100 MB
+MEDIA_BIG_BYTES = 5 * 1024 * 1024
 
 CODE_IN_CONTENT = [
     (re.compile(r"<\s*script\b", re.I), "a <script> tag"),
@@ -198,19 +200,80 @@ def home_share_images():
     return images
 
 
+CODE_SOURCE = re.compile(
+    r"""<\s*(script|iframe|embed|object|form|link|base)\b[^>]*?\b(?:src|href|action|data)\s*=\s*["']([^"']+)["']""", re.I)
+
+
+def code_hosts(text):
+    """Outside websites a page loads scripts, frames, stylesheets or form posts from."""
+    hosts = set()
+    for _tag, url in CODE_SOURCE.findall(text or ""):
+        url = url.strip()
+        if url.startswith("//"):
+            url = "https:" + url
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and parts.netloc:
+            hosts.add(parts.netloc.lower())
+    return hosts
+
+
+_SITE_INDEX = {}
+
+
+def site_index(base):
+    """What the site already uses at `base`: outside code hosts, page settings, permalinks."""
+    if base in _SITE_INDEX:
+        return _SITE_INDEX[base]
+    hosts, settings, permalinks = set(), {k: set() for k in BEHAVIOR_KEYS}, {}
+    for path in git("ls-tree", "-r", "--name-only", base).splitlines():
+        if Path(path).suffix.lower() not in PAGE_EXT | TEMPLATE_EXT:
+            continue
+        text = git_show(base, path) or ""
+        hosts |= code_hosts(text)
+        fm_text, _ = split_front_matter(text)
+        fm = parse_front_matter(fm_text) if fm_text is not None else {}
+        for k in BEHAVIOR_KEYS:
+            if k in fm:
+                settings[k].add(repr(fm[k]))
+        if fm.get("permalink"):
+            permalinks[str(fm["permalink"]).strip("/")] = path
+    _SITE_INDEX[base] = (hosts, settings, permalinks)
+    return _SITE_INDEX[base]
+
+
+def unclosed_liquid(text):
+    """Return the first Liquid tag that is opened and never closed, else None.
+
+    Jekyll only fails on an opener ({{ or {%) with no closer after it. Extra closers
+    (CSS or JavaScript ending in }} or %}) are plain text to Liquid and are harmless.
+    """
+    pos = 0
+    while True:
+        i, j = text.find("{{", pos), text.find("{%", pos)
+        starts = [x for x in (i, j) if x != -1]
+        if not starts:
+            return None
+        start = min(starts)
+        opener = text[start:start + 2]
+        closer = "}}" if opener == "{{" else "%}"
+        end = text.find(closer, start + 2)
+        if end == -1:
+            line = text.count("\n", 0, start) + 1
+            return f"{opener} on line {line} is never closed with {closer}"
+        pos = end + 2
+
+
 def share_image_problem(image, added_files, generic):
     if not isinstance(image, str) or not image.strip():
-        return "is missing: every new page needs its own sharing image"
+        return "is missing: new pages should have their own sharing image"
     if not re.fullmatch(r"/assets/img/[A-Za-z0-9_./-]+", image) or ".." in image \
             or Path(image).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
         return "must be a local /assets/img/ JPG, PNG or WebP path"
     if image in generic:
-        return "must be page-specific, not the generic home sharing card"
+        return "is the generic home sharing card; a page-specific image is better"
     target = ROOT / image[1:]
     if target.is_symlink() or not target.is_file():
         return "points to a file that doesn't exist"
-    if image[1:] not in added_files:
-        return "must be a new image added with this update"
     return None
 
 
@@ -297,7 +360,7 @@ def check(base, url=None):
                 blocking.append(f"{path} is a symlink; symlinks aren't allowed.")
                 continue
             try:
-                text = target.read_text(encoding="utf-8") if target.stat().st_size < MEDIA_MAX_BYTES else ""
+                text = target.read_text(encoding="utf-8") if target.stat().st_size < MEDIA_BIG_BYTES else ""
             except (UnicodeDecodeError, OSError):
                 text = ""
             for rx in SECRETS:
@@ -338,7 +401,9 @@ def check(base, url=None):
                 needs_owner(f"{path}: {ext or 'this'} file type in {path.split('/')[1]}/")
             size = target.stat().st_size
             if size > MEDIA_MAX_BYTES:
-                blocking.append(f"{path} is {size/1048576:.1f} MB; the limit is 5 MB. Resize or compress it.")
+                blocking.append(f"{path} is {size/1048576:.1f} MB; GitHub can't store files over 100 MB. Compress it or host it elsewhere (for example YouTube).")
+            elif size > MEDIA_BIG_BYTES:
+                warnings.append(f"{path} is {size/1048576:.1f} MB; large files load slowly on phones.")
             elif size > MEDIA_WARN_BYTES and ext in IMAGE_EXT:
                 warnings.append(f"{path} is {size//1024} KB; resize images to about 1600 px wide (under 500 KB).")
             changes.append(f"File {verb}: {path} ({size//1024} KB)")
@@ -379,32 +444,52 @@ def check(base, url=None):
             if not isinstance(layout, str) or not any(f"_layouts/{layout}{e}" in all_files for e in TEMPLATE_EXT):
                 blocking.append(f"{path}: layout {layout!r} doesn't exist in _layouts/.")
         if has_fm and fm.get("lang") not in ("en", "es") and not prebuilt:
-            blocking.append(f"{path}: lang must be \"en\" or \"es\" (found {fm.get('lang')!r}).")
+            warnings.append(f"{path}: lang should be \"en\" or \"es\" (found {fm.get('lang')!r}).")
         if not prebuilt and not redirect:
             for k in ("title", "description"):
                 if not isinstance(fm.get(k), str) or not fm[k].strip():
-                    blocking.append(f"{path}: {k} is missing or empty.")
+                    warnings.append(f"{path}: {k} is missing or empty (used for the browser tab and search results).")
         extra = set(fm) - FRONT_MATTER_KEYS
         if extra:
             warnings.append(f"{path}: unusual settings {sorted(extra)}.")
         base_text = git_show(base, path)
         base_fm = parse_front_matter(split_front_matter(base_text)[0]) if base_text is not None else {}
+        known_hosts, known_settings, permalinks = site_index(base)
         for k in BEHAVIOR_KEYS:
-            if fm.get(k) != base_fm.get(k):
-                needs_owner(f"{path}: page setting {k!r} {'set' if base_text is None else 'changed'}")
+            if fm.get(k) == base_fm.get(k):
+                continue
+            if k == "permalink":
+                owner_of = permalinks.get(str(fm.get(k) or "").strip("/"))
+                if fm.get(k) and owner_of and owner_of != path:
+                    blocking.append(f"{path}: permalink {fm[k]} is already used by {owner_of}; one page would replace the other.")
+                elif base_text is not None:
+                    needs_owner(f"{path}: page address (permalink) changed")
+                continue
+            # A new page may reuse settings other pages already use; only new values need a yes.
+            if base_text is None and (k not in fm or repr(fm[k]) in known_settings[k]):
+                continue
+            needs_owner(f"{path}: page setting {k!r} {'set' if base_text is None else 'changed'}")
         if status == "A" and not prebuilt and not redirect:
             problem = share_image_problem(fm.get("share_image"), added_files, generic)
-            if problem:
+            if problem == "points to a file that doesn't exist":
                 blocking.append(f"{path}: share_image {problem}.")
+            elif problem:
+                warnings.append(f"{path}: share_image {problem}.")
         base_body = split_front_matter(base_text)[1] if base_text is not None else ""
-        for rx, what in CODE_IN_CONTENT:
-            if len(rx.findall(body)) > len(rx.findall(base_body)):
-                needs_owner(f"{path}: adds {what} to page content")
+        new_hosts = sorted(code_hosts(body) - code_hosts(base_body) - known_hosts)
+        if new_hosts:
+            needs_owner(f"{path}: loads scripts, frames, styles or forms from a website the site doesn't use yet: {', '.join(new_hosts)}")
+        if not prebuilt and base_text is not None:
+            # Editing an existing page: new code in its content still needs a yes.
+            for rx, what in CODE_IN_CONTENT:
+                if len(rx.findall(body)) > len(rx.findall(base_body)):
+                    needs_owner(f"{path}: adds {what} to page content")
         for rx, what in WARN_PATTERNS:
             if len(rx.findall(body)) > len(rx.findall(base_body)):
                 warnings.append(f"{path}: contains {what}.")
-        if has_fm and (body.count("{%") != body.count("%}") or body.count("{{") != body.count("}}")):
-            blocking.append(f"{path}: unbalanced Liquid braces ({{{{ }}}} or {{% %}}).")
+        problem = unclosed_liquid(body) if has_fm else None
+        if problem:
+            blocking.append(f"{path}: template tag {problem}; the site build would fail.")
         alt = fm.get("alt_url")
         if redirect:
             continue
@@ -416,7 +501,7 @@ def check(base, url=None):
             t = str(alt).strip("/")
             options = {f"{t}/index.html", f"{t}/index.md", f"{t}.html", f"{t}.md"} if t else {"index.html"}
             if not options & all_files:
-                blocking.append(f"{path}: alt_url {alt} points to a page that doesn't exist.")
+                warnings.append(f"{path}: alt_url {alt} points to a page that doesn't exist yet (the language switch would lead nowhere).")
             elif not any(p in options for p, *_ in changed_pages):
                 spanish.append(f"{page_url(path, fm)} changed, but its other-language version ({alt}) did not.")
             else:
@@ -481,7 +566,7 @@ def check(base, url=None):
                             "og:image": urljoin(base_url, str(fm.get("share_image", "")).lstrip("/"))}
                 for key, value in expected.items():
                     if not value or parser.metadata.get(key) != [value]:
-                        blocking.append(f"{page}: sharing tag {key} is missing or doesn't match the page settings.")
+                        warnings.append(f"{page}: sharing tag {key} is missing or doesn't match the page settings.")
                 img_code, _, mime = fetch(expected["og:image"])
                 if img_code != 200 or not mime.startswith("image/"):
                     blocking.append(f"{page}: the sharing image doesn't load (HTTP {img_code}).")

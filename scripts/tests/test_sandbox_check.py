@@ -93,18 +93,66 @@ class SandboxCheckTests(unittest.TestCase):
         code, report = self.check()
         self.assertEqual(code, 1)
 
-    def test_new_page_without_card_blocks(self):
-        self.page("faq/index.html")
+    def test_css_closing_braces_in_prebuilt_page_are_fine(self):
+        self.write("home2/index.html", "---\nlayout: null\nlang: en\n---\n<style>@media(x){a{b:c}}</style><script>if(a){if(b){c()}}</script>{% endraw %}\n")
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+
+    def test_unclosed_liquid_tag_blocks(self):
+        self.write("about/index.html", "---\nlayout: default\nlang: en\ntitle: A\ndescription: B\n---\n<p>{{ page.title </p>\n")
         code, report = self.check()
         self.assertEqual(code, 1)
-        self.assertTrue(any("share_image" in b for b in report["blocking"]))
+        self.assertTrue(any("never closed" in b for b in report["blocking"]))
 
-    def test_generic_home_card_blocks(self):
+    def test_new_prebuilt_page_copy_needs_no_owner(self):
+        html = "---\nlayout: null\nlang: en\n---\n<html><head><link rel=stylesheet href=/assets/x.css><script src=/assets/x.js></script></head><body><form action=/x></form></body></html>\n"
+        self.write("old/index.html", html)
+        self.git("add", "-A"); self.git("commit", "-qm", "old"); self.git("branch", "-f", "main", "HEAD")
+        self.write("new/index.html", html)
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+        self.assertEqual(report["owner"], [])
+
+    def test_new_outside_script_host_needs_owner(self):
+        self.write("x/index.html", "---\nlayout: null\nlang: en\n---\n<script src=\"https://evil.example.com/a.js\"></script>\n")
+        code, report = self.check()
+        self.assertEqual(code, 3)
+        self.assertTrue(any("evil.example.com" in o for o in report["owner"]))
+
+    def test_redesign_images_are_media(self):
+        (self.root / "assets/redesign-static/assets/img").mkdir(parents=True, exist_ok=True)
+        (self.root / "assets/redesign-static/assets/img/p.png").write_bytes(PNG)
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+        self.assertEqual(report["owner"], [])
+
+    def test_permalink_collision_blocks(self):
+        self.write("a/index.html", "---\nlayout: default\nlang: en\ntitle: A\ndescription: B\npermalink: /same/\n---\nA\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "a"); self.git("branch", "-f", "main", "HEAD")
+        self.write("b/index.html", "---\nlayout: default\nlang: en\ntitle: B\ndescription: B\npermalink: /same/\n---\nB\n")
+        code, report = self.check()
+        self.assertEqual(code, 1)
+        self.assertTrue(any("already used" in b for b in report["blocking"]))
+
+    def test_new_page_without_card_only_warns(self):
+        self.page("faq/index.html")
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+        self.assertTrue(any("share_image" in w for w in report["warnings"]))
+
+    def test_new_page_with_missing_card_file_blocks(self):
+        self.page("faq/index.html", share_image="/assets/img/nope.png")
+        code, report = self.check()
+        self.assertEqual(code, 1)
+        self.assertTrue(any("doesn't exist" in b for b in report["blocking"]))
+
+    def test_generic_home_card_only_warns(self):
         (self.root / "assets/img").mkdir(parents=True, exist_ok=True)
         (self.root / "assets/img/home.png").write_bytes(PNG)
         self.page("faq/index.html", share_image="/assets/img/home.png")
         code, report = self.check()
-        self.assertTrue(any("generic" in b for b in report["blocking"]))
+        self.assertEqual(report["blocking"], [])
+        self.assertTrue(any("generic" in w for w in report["warnings"]))
 
     def test_news_change_blocks(self):
         self.write("data/news.json", '[{"title": "x"}]\n')
@@ -118,17 +166,25 @@ class SandboxCheckTests(unittest.TestCase):
         code, report = self.check()
         self.assertTrue(any("token" in b for b in report["blocking"]))
 
-    def test_broken_page_settings_block(self):
+    def test_missing_layout_blocks_but_title_and_lang_only_warn(self):
         self.write("about/index.html", "---\nlayout: missing\nlang: fr\n---\n<p>x</p>\n")
         code, report = self.check()
         self.assertEqual(code, 1)
-        text = " ".join(report["blocking"])
-        for word in ("layout", "lang", "title", "description"):
-            self.assertIn(word, text)
+        self.assertTrue(any("layout" in b for b in report["blocking"]))
+        self.assertFalse(any(w in " ".join(report["blocking"]) for w in ("lang", "title", "description")))
+        warned = " ".join(report["warnings"])
+        for word in ("lang", "title", "description"):
+            self.assertIn(word, warned)
 
-    def test_oversized_media_blocks(self):
+    def test_big_video_warns_and_huge_file_blocks(self):
+        (self.root / "assets/img").mkdir(parents=True, exist_ok=True)
+        (self.root / "assets/img/reel.mp4").write_bytes(b"0" * (7 * 1024 * 1024))
+        code, report = self.check()
+        self.assertEqual(report["blocking"], [])
+        self.assertEqual(report["owner"], [])
+        self.assertTrue(any("7.0 MB" in w for w in report["warnings"]))
         (self.root / "assets/files").mkdir(parents=True, exist_ok=True)
-        (self.root / "assets/files/big.pdf").write_bytes(b"0" * (5 * 1024 * 1024 + 1))
+        (self.root / "assets/files/huge.pdf").write_bytes(b"0" * (96 * 1024 * 1024))
         code, report = self.check()
         self.assertEqual(code, 1)
 

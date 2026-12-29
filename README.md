@@ -77,7 +77,7 @@ Anyone in #website saying **@fabian publish** puts the sandbox live right away: 
 
 After every publication the sandbox is deleted: Fabian deletes it, and `.github/workflows/sandbox-cleanup.yml` also removes any sandbox whose changes have reached `main` and rebuilds the site.
 
-The only automated check is built into Fabian's push: `python3 scripts/sandbox_check.py --base origin/main` (exit 0 ok, 3 needs an owner's yes, 1 blocking: secrets, news-list changes, broken page settings, oversized media).
+The only automated check is built into Fabian's push: `python3 scripts/sandbox_check.py --base origin/main` (exit 0 ok, 3 needs an owner's yes, 1 blocking: only what would break the site or leak something: secrets, news-list changes, an unclosed template tag, a missing layout or sharing-image file, two pages with one address, files over 100 MB, broken YAML; everything else is a warning).
 
 GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions**.
 

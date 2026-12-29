@@ -108,7 +108,7 @@ The sandbox stays open until someone publishes or destroys it; inactivity alone 
 - New or updated templates: the shared building blocks that arrange page sections, headers, menus and footers. These need **no extra permission from German**. They follow the same sandbox and publish as other website updates.[2]
 - Supported text changes on built-in pages, such as home-page wording, next-meeting information and news-page labels.[2]
 - Wording on the referendum pledge: the pledge card and counter, the pledge page and the "Put the pledge on your site" page, in English and Spanish. These go through the normal preview and publish. The pledge's settings need a yes from German or Kerstin.[2]
-- Images in JPG, PNG, WebP or GIF format, and PDF documents up to 5 MB. Fabian should resize photos and strip location metadata before adding them.[2]
+- Images (JPG, PNG, WebP, GIF, SVG), videos (MP4, WebM, MOV), audio (MP3) and documents (PDF, Word, Excel, PowerPoint, CSV). Files over 5 MB load slowly on phones, and GitHub can't store files over 100 MB. Fabian should resize photos and strip location metadata before adding them.[2]
 
 **Changes that need a yes from German or Kerstin:** styles and scripts, site and build settings, calendar files, deleting published pages or templates, redirects, code or forms inside pages, and the pledge's settings (where pledges are stored, the Mailchimp signup and the pledge links). Fabian asks once; a yes from German or Kerstin in #website or a direct message is enough, and he records it with the change. No separate approval files, pinned versions or extra AI reviews are needed. Everything else, including new pages, templates, menus and page text, is normal team work.[2]
 
@@ -151,7 +151,7 @@ When the sandbox looks right, post **“@fabian publish”** in #website. Anyone
 
 Sharing cards can also be updated for existing pages without changing their on-page headlines or text. Fabian should use the approved designs and wording and change every affected language version.[2]
 
-**Two things can still stop a publish:** an automatic safety check (it blocks a change to the news list, a password or key in the files, or broken page settings, and Fabian fixes those first), and changes that need a yes from German or Kerstin (styles and scripts, site settings, deletions, redirects, pledge settings; see “What you can request”). Fabian asks for that yes once, usually while the change is being made, and publishes as soon as one of them answers.[2]
+**Two things can still stop a publish:** an automatic safety check that blocks only what would break the site or leak something (a change to the news list, a password or key in the files, a page template left broken, two pages with the same address, a file too large for GitHub; Fabian fixes those first), and changes that need a yes from German or Kerstin (styles and scripts, site settings, deletions, redirects, pledge settings, or code from a website the site doesn't use yet; see “What you can request”). When German or Kerstin asks for such a change themselves, that request is the yes. Otherwise Fabian asks once, usually while the change is being made, and publishes as soon as one of them answers.[2]
 
 ## After publishing
 
