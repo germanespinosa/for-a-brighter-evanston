@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-28",
+      "source": "Patch",
+      "site": "Patch",
+      "url": "https://patch.com/illinois/evanston/parents-sue-over-district-65-school-closure-vote",
+      "title": "Parents Sue Over District 65 School Closure Vote",
+      "summary": "Patch reports that four plaintiffs sued to block District 65's closure plan, alleging flawed financial analysis and procedural violations and arguing that deed restrictions limit the use of Lincolnwood.",
+      "title_es": "Familias demandan por la votación del Distrito 65 para cerrar escuelas",
+      "summary_es": "Patch informa que cuatro demandantes presentaron una demanda para impedir el plan de cierres del Distrito 65. Alegan fallas en el análisis financiero y violaciones de procedimiento, y sostienen que las restricciones de la escritura limitan el uso de Lincolnwood."
+    },
+    {
       "date": "2026-12-21",
       "source": "Pioneer Press / Chicago Tribune",
       "site": "Chicago Tribune",
