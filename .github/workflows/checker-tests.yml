@@ -1,0 +1,28 @@
+# Runs the sandbox checker's tests, including the check that it never blocks the live
+# site, whenever the checker or the site's pages change.
+name: Checker tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Checker tests
+        run: |
+          git config --global user.email ci@example.com
+          git config --global user.name ci
+          python -m unittest scripts.tests.test_sandbox_check scripts.tests.test_checker_live_site -v

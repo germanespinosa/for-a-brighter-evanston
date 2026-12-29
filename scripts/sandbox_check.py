@@ -37,7 +37,23 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-ROOT = Path(__file__).resolve().parent.parent
+def _repo_root():
+    """The repository being checked: the current directory's git checkout.
+
+    Fabian runs the latest checker from main (copied to a temporary file), so the
+    root comes from the working directory, not from where this file lives.
+    """
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True,
+                             capture_output=True, text=True).stdout.strip()
+        if top:
+            return Path(top)
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return Path(__file__).resolve().parent.parent
+
+
+ROOT = _repo_root()
 
 # ---------------------------------------------------------------- policy ---
 OWNERS = ("German", "Kerstin")

@@ -44,7 +44,7 @@ This manual was simplified on Dec. 26, 2026. It replaces every earlier version, 
 | Build | Every push to `main` or to the sandbox branch rebuilds the live site and the sandbox together (2–3 minutes). |
 | Clean-up | When `main` gets the sandbox's changes, the **Remove published sandboxes** workflow deletes the sandbox branch automatically. You also delete it yourself when you publish (section 10). |
 | Sandbox pages | Yellow "Preview of update …" banner, hidden from search engines, live news list. |
-| Automatic check | `scripts/sandbox_check.py`, run only inside the push command (section 6). Nothing else. |
+| Automatic check | The latest `scripts/sandbox_check.py` from `main`, run only inside the push command (section 6). Nothing else. |
 
 **The `<id>`** is a short name for the update: lowercase letters, digits and hyphens, up to 40 characters, for example `faq-page` or `mobile-fixes-dec`.
 
@@ -176,8 +176,10 @@ While the update is OPEN:
    git checkout sandbox/<id> && git pull --ff-only origin sandbox/<id>
    # …edit…
    git add <files> && git commit -F /tmp/msg.txt
-   python3 scripts/sandbox_check.py --base origin/main; test $? -ne 1 && git push origin sandbox/<id>
+   git fetch -q origin && git show origin/main:scripts/sandbox_check.py > /tmp/sandbox_check.py && python3 /tmp/sandbox_check.py --base origin/main; rc=$?; [ $rc -eq 0 ] || [ $rc -eq 3 ] && git push origin sandbox/<id>
    ```
+
+   **Always use this exact command.** It runs the latest checker from `main`, never the copy inside your sandbox, so a checker fix applies to your very next push. Never run `scripts/sandbox_check.py` from your branch.
 
    The check result **NEEDS OWNER OK** (exit 3) does not stop the preview push; only **NOT READY** (exit 1) does. Fix blocking problems yourself; they are real problems that would break the site or leak something: the news list changed, a password or key, a template tag (`{{` or `{%`) opened and never closed, a layout or sharing image file that doesn't exist, two pages with the same address, a file over 100 MB, broken YAML. Everything else is a warning: mention it in **W5** and carry on.
 4. Batch requests that arrive together into one push.

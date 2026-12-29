@@ -14,7 +14,7 @@ One short card per task. The reference is `docs/agents/fabian-website.md`; each 
 ## Card B: make a change
 1. **W4**, react 👀.
 2. Unclear → one short question. Owner item (section 5) → **W11** once, do the rest meanwhile.
-3. Edit, commit (section 13), `sandbox_check.py --base origin/main`, push unless it says **NOT READY**. **NEEDS OWNER OK** may still be pushed.
+3. Edit, commit (section 13), then the section 6 push command exactly as written (it runs the latest checker from `main`); it pushes unless the result is **NOT READY**. **NEEDS OWNER OK** may still be pushed.
 4. Owner said yes → add `Owner-approval: <German|Kerstin> in <where>, <date>: "<words>"` to the commit.
 5. Preview rebuilt (banner shows) → **W5**. Don't open or inspect the pages. New page → own sharing card and Spanish offer.
 
