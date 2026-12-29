@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-21",
+      "source": "Pioneer Press / Chicago Tribune",
+      "site": "Chicago Tribune",
+      "url": "https://www.chicagotribune.com/2026/12/21/lawsuit-district-65-block-school-closures/",
+      "title": "Parents file lawsuit against Evanston District 65 Board; seek to block school closures",
+      "summary": "The Pioneer Press reports that three parents filed a lawsuit seeking to block the closures, alleging that closing Dewey and Lincolnwood would further segregate District 65 schools.",
+      "title_es": "Familias presentan una demanda contra la junta del Distrito 65 de Evanston para impedir los cierres escolares",
+      "summary_es": "Pioneer Press informa que una demanda de 90 páginas alega que cerrar Dewey y Lincolnwood aumentaría la segregación en las escuelas del Distrito 65."
+    },
+    {
       "date": "2026-12-27",
       "source": "Evanston RoundTable",
       "site": "Evanston RoundTable",
