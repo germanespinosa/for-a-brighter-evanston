@@ -2,6 +2,16 @@
   "_readme": "Articles for the In the news page (both languages). Newest first is not required; the page sorts by date. Required: date (YYYY-MM-DD), source, url, title. Optional: site (short name for the 'Read on' link), summary, title_es, summary_es (Spanish page falls back to English), alt_url + alt_label + alt_label_es (a second link, e.g. a free copy).",
   "articles": [
     {
+      "date": "2026-12-29",
+      "source": "The Daily Northwestern",
+      "site": "The Daily Northwestern",
+      "url": "https://dailynorthwestern.com/2026/12/29/lateststories/second-lawsuit-against-dewey-and-lincolnwood-closures-filed/",
+      "title": "Second lawsuit against Dewey and Lincolnwood closures filed",
+      "summary": "The Daily Northwestern reports that three parents and a local resident filed a second lawsuit challenging the planned closures. The suit alleges due-process and hearing violations and says a century-old deed restricts Lincolnwood’s use; the district says it does not comment on pending litigation.",
+      "title_es": "Presentan una segunda demanda contra los cierres de Dewey y Lincolnwood",
+      "summary_es": "El Daily Northwestern informa que tres padres y un residente local demandaron por los cierres previstos. La demanda alega violaciones al debido proceso y a las audiencias, y que una escritura centenaria limita el uso de Lincolnwood; el distrito no comenta litigios pendientes."
+    },
+    {
       "date": "2026-12-28",
       "source": "Patch",
       "site": "Patch",
